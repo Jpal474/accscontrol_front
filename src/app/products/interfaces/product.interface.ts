@@ -8,6 +8,8 @@ export interface ProductModel {
   id: string;
   model: string;
   isActive: boolean;
+  brandId?: string;
+  brand?: ProductLookup;
 }
 
 export interface ProductVariation {
@@ -35,6 +37,7 @@ export interface Product {
   isActive: boolean;
   categoryId: string;
   brandId: string;
+  isCellphone?: boolean;
   deviceModelId?: string | null;
   category?: ProductLookup;
   brand?: ProductLookup;
@@ -64,6 +67,8 @@ export interface SaveProduct {
   purchasePrice?: number;
   productCategoryId: string;
   brandId: string;
+  isCellphone?: boolean;
+  modelId?: string;
   isActive: boolean;
   variations: SaveProductVariation[];
 }

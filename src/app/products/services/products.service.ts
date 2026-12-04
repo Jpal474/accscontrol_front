@@ -32,6 +32,12 @@ export class ProductsService {
     return this.http.get<ApiStandardResponse<CompatibilityModel[]>>(`${this.base}/compatibilities/models`);
   }
 
+  compatibilityEditor(modelId: string) {
+    return this.http.get<ApiStandardResponse<{ id: string; name: string; categoryId: string; linked: boolean }[]>>(
+      `${this.base}/compatibilities/models/${modelId}/editor`,
+    );
+  }
+
   compatibleAccessories(modelId: string) {
     return this.http.get<ApiStandardResponse<CompatibilityResults>>(`${this.base}/compatibilities/models/${modelId}`);
   }

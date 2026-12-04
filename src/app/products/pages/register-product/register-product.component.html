@@ -2,7 +2,9 @@
   [title]="id ? 'Editar producto' : 'Nuevo producto'"
   subtitle="Un producto puede tener varias variantes y modelos compatibles."
 >
-  <a class="button" routerLink="/app/products-list">Volver al catálogo</a>
+  @if (id && auth.hasPermission('manage_products')) {
+    <a class="button" [routerLink]="newProductRoute" target="_blank" rel="noopener">Nuevo producto</a>
+  }
 </app-page-header>
 
 @if (!store.selectedStoreId()) {
@@ -18,6 +20,7 @@
       <!-- Sección 01: Información general -->
       <section class="card editor-section">
         <header class="editor-intro">
+          <a class="register-back" routerLink="/app/products-list"><span aria-hidden="true">←</span> Volver</a>
           <span class="editor-number">01</span>
           <h2>Información del producto</h2>
           <p>Identifica el producto y organízalo en tu catálogo.</p>
@@ -35,32 +38,70 @@
                 <option [ngValue]="false">Inactivo</option>
               </select>
             </label>
-            <label>
-              Categoría del producto
-              <select
-                formControlName="categoryId"
-                aria-label="Categoría del producto"
-              >
-                <option value="">Selecciona una categoría</option>
-                @for (category of lookups().categories; track category.id) {
-                  <option [value]="category.id">{{ category.name }}</option>
-                }
-              </select>
+            <div class="catalog-field">
+              <label for="product-category">Categoría del producto</label>
+              <div class="catalog-control">
+                <select id="product-category" formControlName="categoryId">
+                  <option value="">Selecciona una categoría</option>
+                  @for (category of lookups().categories; track category.id) {
+                    <option [value]="category.id">{{ category.name }}</option>
+                  }
+                </select>
+                <ng-container *ngTemplateOutlet="catalogToggle; context: { kind: 'product-categories' }" />
+              </div>
+              @if (isCatalogOpen('product-categories')) {
+                <ng-container *ngTemplateOutlet="catalogEditor; context: { $implicit: catalogTarget() }" />
+              }
+            </div>
+            <div class="catalog-field">
+              <label for="product-brand">Marca del producto</label>
+              <div class="catalog-control">
+                <select id="product-brand" formControlName="brandId">
+                  <option value="">Selecciona una marca</option>
+                  @for (brand of lookups().brands; track brand.id) {
+                    <option [value]="brand.id">{{ brand.name }}</option>
+                  }
+                </select>
+                <ng-container *ngTemplateOutlet="catalogToggle; context: { kind: 'brands' }" />
+              </div>
+              @if (isCatalogOpen('brands')) {
+                <ng-container *ngTemplateOutlet="catalogEditor; context: { $implicit: catalogTarget() }" />
+              }
+            </div>
+            <label class="product-checkbox">
+              <input appInput type="checkbox" formControlName="isCellphone" />
+              Es un celular
             </label>
-            <label>
-              Marca del producto
-              <select formControlName="brandId" aria-label="Marca del producto">
-                <option value="">Selecciona una marca</option>
-                @for (brand of lookups().brands; track brand.id) {
-                  <option [value]="brand.id">{{ brand.name }}</option>
+            @if (form.controls.isCellphone.value) {
+              <div class="catalog-field">
+                <label for="product-model"><span>Modelo del celular <span class="app-required-mark" aria-hidden="true">*</span></span></label>
+                <div class="catalog-control">
+                  <select id="product-model" formControlName="modelId" required
+                    [attr.aria-invalid]="form.controls.modelId.touched && form.controls.modelId.invalid">
+                    <option value="">{{ form.controls.brandId.value ? 'Selecciona un modelo' : 'Selecciona primero una marca' }}</option>
+                    @for (model of cellphoneModels; track model.id) {
+                      <option [value]="model.id">{{ model.name }}{{ model.active ? '' : ' (inactivo)' }}</option>
+                    }
+                  </select>
+                  @if (form.controls.brandId.value) {
+                    <ng-container *ngTemplateOutlet="catalogToggle; context: { kind: 'models', cellphone: true }" />
+                  }
+                </div>
+                @if (form.controls.modelId.touched && form.controls.modelId.invalid) {
+                  <small class="form-error">Selecciona un modelo de la marca del celular.</small>
+                } @else if (form.controls.brandId.value && !cellphoneModels.length) {
+                  <small>Esta marca aún no tiene modelos disponibles en el catálogo.</small>
                 }
-              </select>
-            </label>
-            <label>Precio base {{ currencySymbol() }} ({{ currency()?.code }})
-              <input appInput formControlName="price" inputmode="decimal" placeholder="199.00" required />
+                @if (isCatalogOpen('models', true)) {
+                  <ng-container *ngTemplateOutlet="catalogEditor; context: { $implicit: catalogTarget() }" />
+                }
+              </div>
+            }
+            <label>Precio base de venta {{ currencySymbol() }} ({{ currency()?.code }})
+              <input appInput [appMoneyInput]="currency()?.code" formControlName="price" inputmode="decimal" placeholder="199.00" required />
             </label>
             <label>Precio de compra {{ currencySymbol() }}
-              <input appInput formControlName="purchasePrice" inputmode="decimal" placeholder="0.00"
+              <input appInput [appMoneyInput]="currency()?.code" formControlName="purchasePrice" inputmode="decimal" placeholder="0.00"
                 [attr.aria-invalid]="form.controls.purchasePrice.touched && form.controls.purchasePrice.invalid"
                 [attr.aria-describedby]="form.controls.purchasePrice.touched && form.controls.purchasePrice.invalid ? 'purchase-price-error' : null" />
               @if (form.controls.purchasePrice.touched && form.controls.purchasePrice.invalid) {
@@ -103,9 +144,9 @@
                   <label>SKU<input appInput formControlName="sku" maxlength="100" required /></label>
                   <label>Control por número de serie<select formControlName="trackSerialNumbers"><option [ngValue]="false">Sin serie por unidad</option><option [ngValue]="true">Requiere una serie por unidad física</option></select></label>
                   <label>Color<input appInput formControlName="color" required /></label>
-                  <label>Precio de venta de la variante {{ currencySymbol() }} ({{ currency()?.code }})<input appInput formControlName="price" inputmode="decimal" placeholder="Usar precio base" /></label>
+                  <label>Precio de venta de la variante {{ currencySymbol() }} ({{ currency()?.code }})<input appInput [appMoneyInput]="currency()?.code" formControlName="price" inputmode="decimal" placeholder="Usar precio base" /></label>
                   <label>Precio de compra de la variante {{ currencySymbol() }} ({{ currency()?.code }})
-                    <input appInput formControlName="purchasePrice" inputmode="decimal" placeholder="Usar precio de compra base"
+                    <input appInput [appMoneyInput]="currency()?.code" formControlName="purchasePrice" inputmode="decimal" placeholder="Usar precio de compra base"
                       [attr.aria-invalid]="variant.controls.purchasePrice.touched && variant.controls.purchasePrice.invalid"
                       [attr.aria-describedby]="variant.controls.purchasePrice.touched && variant.controls.purchasePrice.invalid ? 'variant-purchase-error-' + index : null" />
                     @if (variant.controls.purchasePrice.touched && variant.controls.purchasePrice.invalid) {
@@ -133,7 +174,48 @@
         </div>
       </section>
 
+      @if (form.controls.isCellphone.value && form.controls.modelId.value) {
+        <section class="card editor-section">
+          <header class="editor-intro">
+            <span class="editor-number">03</span>
+            <h2>Accesorios compatibles</h2>
+            <p>Los cambios se guardan para todos los productos vinculados a este modelo.</p>
+          </header>
+          <div class="editor-body">
+            <label>Categoría del accesorio
+              <select [value]="accessoryCategory()" (change)="accessoryCategory.set($any($event.target).value); accessorySelection.set('')">
+                <option value="">Selecciona una categoría</option>
+                @for (category of lookups().categories; track category.id) {
+                  <option [value]="category.id">{{ category.name }}</option>
+                }
+              </select>
+            </label>
+            @if (accessoryCategory()) {
+              <label>Accesorio
+                <select #accessory [value]="accessorySelection()" [disabled]="accessoryLoading() || accessoryBusy()"
+                  (change)="accessorySelection.set(accessory.value)">
+                  <option value="">Selecciona un accesorio para agregar</option>
+                  @for (product of accessoryOptions(); track product.id) { <option [value]="product.id">{{ product.name }}</option> }
+                </select>
+              </label>
+              <button type="button" class="primary" [disabled]="!accessorySelection() || accessoryLoading() || accessoryBusy()"
+                (click)="changeAccessory(accessorySelection(), true)">Agregar accesorio</button>
+            }
+            @if (accessoryLoading()) { <p role="status">Cargando accesorios…</p> }
+            @if (accessoryError()) { <p class="form-error" role="alert">{{ accessoryError() }}</p> }
+            @if (linkedAccessories().length) {
+              <ul class="linked-accessories">
+                @for (product of linkedAccessories(); track product.id) {
+                  <li>{{ product.name }} <button type="button" [disabled]="accessoryBusy() || accessoryLoading()"
+                    (click)="changeAccessory(product.id, false)">Quitar</button></li>
+                }
+              </ul>
+            }
+          </div>
+        </section>
+      }
       <!-- Sección 03: Modelos compatibles -->
+      @if (!form.controls.isCellphone.value) {
       <section class="card editor-section">
         <header class="editor-intro">
           <span class="editor-number">03</span>
@@ -180,6 +262,7 @@
               >
                 ⌄
               </button>
+              <ng-container *ngTemplateOutlet="catalogToggle; context: { kind: 'models' }" />
             </div>
             @if (modelsOpen()) {
               <div class="model-dropdown">
@@ -205,8 +288,13 @@
               </div>
             }
           </div>
+          @if (isCatalogOpen('models')) {
+            <ng-container *ngTemplateOutlet="catalogEditor; context: { $implicit: catalogTarget() }" />
+          }
         </div>
       </section>
+
+      }
 
       @if (error()) {
         <p class="form-error" role="alert" data-save-error>{{ error() }}</p>
@@ -214,7 +302,7 @@
 
       <div class="form-actions">
         <a class="button" routerLink="/app/products-list">Cancelar</a>
-        <button type="submit" class="primary" [disabled]="busy()">
+        <button type="submit" class="primary" [disabled]="busy() || catalogBusy()">
           {{ busy() ? "Guardando…" : "Guardar producto" }}
         </button>
       </div>
@@ -242,11 +330,57 @@
         </dd>
         <dt>Variantes</dt>
         <dd>{{ variants.length }}</dd>
-        <dt>Modelos compatibles</dt>
-        <dd>{{ selectedModels().length }}</dd>
-        <dt>Precio base</dt>
+        @if (form.controls.isCellphone.value) {
+          <dt>Modelo del celular</dt>
+          <dd>{{ selectedCellphoneModel?.name || '—' }}</dd>
+        } @else {
+          <dt>Modelos compatibles</dt>
+          <dd>{{ selectedModels().length }}</dd>
+        }
+        <dt>Precio base de venta</dt>
         <dd>{{ form.controls.price.value ? money(form.controls.price.value) : "—" }}</dd>
       </dl>
     </aside>
   </div>
 }
+
+
+<ng-template #catalogToggle let-kind="kind" let-cellphone="cellphone">
+  @if (auth.hasPermission('manage_products')) {
+    <button type="button" class="catalog-toggle"
+      [title]="catalogTooltip(kind, cellphone)"
+      [attr.aria-label]="catalogTooltip(kind, cellphone)"
+      [attr.aria-expanded]="isCatalogOpen(kind, cellphone)" [disabled]="busy() || catalogBusy()"
+      (click)="openCatalog(kind, cellphone)">
+      <span aria-hidden="true">{{ isCatalogOpen(kind, cellphone) ? '−' : '+' }}</span>
+    </button>
+  }
+</ng-template>
+
+<ng-template #catalogEditor let-target>
+  <div class="inline-catalog" [formGroup]="catalogForm">
+    <label>Nombre
+      <input appInput formControlName="name" maxlength="100" required (keydown.enter)="submitCatalogOnEnter($event)" />
+    </label>
+    @if (catalogForm.controls.name.touched && catalogForm.controls.name.hasError('pattern')) {
+      <small class="form-error">Ingresa un nombre que no esté vacío.</small>
+    }
+    @if (target.kind === 'models' && !target.cellphone) {
+      <label>Marca
+        <select formControlName="brandId" required (keydown.enter)="$event.preventDefault()">
+          <option value="">Selecciona una marca</option>
+          @for (brand of lookups().brands; track brand.id) {
+            @if (brand.isActive) { <option [value]="brand.id">{{ brand.name }}</option> }
+          }
+        </select>
+      </label>
+      @if (catalogForm.controls.brandId.touched && !catalogForm.controls.brandId.value) {
+        <small class="form-error">Selecciona una marca.</small>
+      }
+    }
+    @if (catalogError()) { <small class="form-error" role="alert">{{ catalogError() }}</small> }
+    <button type="button" class="primary" [disabled]="catalogBusy() || busy()" (click)="createCatalogEntry()">
+      {{ catalogBusy() ? 'Guardando…' : 'Crear y seleccionar' }}
+    </button>
+  </div>
+</ng-template>

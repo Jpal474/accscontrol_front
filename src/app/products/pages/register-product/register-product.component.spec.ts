@@ -3,6 +3,7 @@ import { ActivatedRoute, Router, UrlTree, convertToParamMap } from '@angular/rou
 import { EMPTY, of, throwError } from 'rxjs';
 import { RegisterProductComponent } from './register-product.component';
 import { ProductsService } from '../../services/products.service';
+import { CatalogsService } from '../../../catalogs/services/catalogs.service';
 import { AuthService } from '../../../auth/services/auth.service';
 import { SelectedStoreService } from '../../../shared/services/selected-store.service';
 import { ToastService } from '../../../shared/services/toast.service';
@@ -19,14 +20,20 @@ describe('RegisterProductComponent', () => {
   let fixture: ComponentFixture<RegisterProductComponent>;
   let component: RegisterProductComponent;
   let service: jasmine.SpyObj<ProductsService>;
+  let catalogs: jasmine.SpyObj<CatalogsService>;
   let store: SelectedStoreService;
   let router: jasmine.SpyObj<Router>;
   let canManage = true;
 
   async function create(id: string | null = null) {
-    service = jasmine.createSpyObj('ProductsService', ['lookups', 'get', 'create', 'update', 'addCompatibilities', 'removeCompatibilities', 'currency']);
+    service = jasmine.createSpyObj('ProductsService', ['lookups', 'compatibilityEditor', 'get', 'create', 'update', 'addCompatibilities', 'removeCompatibilities', 'currency']);
+    catalogs = jasmine.createSpyObj('CatalogsService', ['create']);
+    service.compatibilityEditor.and.returnValue(of({ success: true, timestamp: '', data: [] }));
     service.currency.and.returnValue(of({ success: true, timestamp: '', data: { id: 'currency', code: 'EUR', description: 'Euro' } }));
-    service.lookups.and.returnValue(of({ categories: [], brands: [], models: [{ id: 'model', model: 'Phone', isActive: true }] }));
+    service.lookups.and.returnValue(of({ categories: [], brands: [], models: [
+      { id: 'model', model: 'Phone', brandId: 'brand', isActive: true },
+      { id: 'other-model', model: 'Other Phone', brandId: 'other-brand', isActive: true },
+    ] }));
     service.get.and.returnValue(of(response)); service.create.and.returnValue(of(response)); service.update.and.returnValue(of(response));
     service.addCompatibilities.and.returnValue(of({ success: true, timestamp: '', data: { createdCount: 1 } }));
     router = jasmine.createSpyObj('Router', ['navigate', 'createUrlTree', 'serializeUrl'], { events: EMPTY });
@@ -34,6 +41,7 @@ describe('RegisterProductComponent', () => {
     router.navigate.and.resolveTo(true);
     await TestBed.configureTestingModule({ imports: [RegisterProductComponent], providers: [
       { provide: ProductsService, useValue: service },
+      { provide: CatalogsService, useValue: catalogs },
       { provide: AuthService, useValue: { hasPermission: () => canManage } },
       { provide: ToastService, useValue: { show: jasmine.createSpy() } },
       { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(id ? { id } : {}), queryParamMap: convertToParamMap({}) } } },
@@ -77,6 +85,42 @@ describe('RegisterProductComponent', () => {
     expect(service.create).toHaveBeenCalledWith(jasmine.objectContaining({ variations: [jasmine.objectContaining({ sku: 'BLACK' })] }), file);
   });
 
+  it('adds a missing model to the selected brand without losing the product draft', async () => {
+    await create();
+    completeForm();
+    component.form.controls.isCellphone.setValue(true);
+    component.openCatalog('models', true);
+    component.catalogForm.controls.name.setValue('Nuevo modelo');
+    catalogs.create.and.returnValue(of({
+      success: true, timestamp: '',
+      data: { id: 'new-model', model: 'Nuevo modelo', brandId: 'brand', isActive: true },
+    }));
+    await component.createCatalogEntry();
+    expect(catalogs.create).toHaveBeenCalledWith('models', { name: 'Nuevo modelo', brandId: 'brand', isActive: true });
+    expect(component.form.controls.modelId.value).toBe('new-model');
+    expect(component.form.controls.name.value).toBe('Funda');
+    expect(component.variants.at(0).controls.sku.value).toBe('BLACK');
+    expect(service.create).not.toHaveBeenCalled();
+  });
+
+  it('requires a model from the selected brand only when registering a cellphone', async () => {
+    await create();
+    completeForm();
+    expect(fixture.nativeElement.querySelector('[formControlName="modelId"]')).toBeNull();
+    component.form.controls.isCellphone.setValue(true);
+    fixture.detectChanges();
+    const selector = fixture.nativeElement.querySelector('[formControlName="modelId"]') as HTMLSelectElement;
+    expect(Array.from(selector.options, option => option.value)).toEqual(['', 'model']);
+    await component.save();
+    expect(service.create).not.toHaveBeenCalled();
+    component.form.controls.modelId.setValue('model');
+    component.form.controls.brandId.setValue('other-brand');
+    expect(component.form.controls.modelId.value).toBe('');
+    component.form.controls.modelId.setValue('other-model');
+    await component.save();
+    expect(service.create).toHaveBeenCalledWith(jasmine.objectContaining({ isCellphone: true, modelId: 'other-model' }));
+  });
+
   it('rejects unsupported and oversized images', async () => {
     await create();
     chooseImage(new File(['text'], 'image.svg', { type: 'image/svg+xml' }));
@@ -102,7 +146,34 @@ describe('RegisterProductComponent', () => {
     expect(component.currencySymbol()).toBe('€');
     const labels = Array.from(fixture.nativeElement.querySelectorAll('label')) as HTMLLabelElement[];
     expect(labels.find(label => label.textContent?.includes('Precio base'))?.textContent).toContain('€ (EUR)');
-    expect(labels.find(label => label.textContent?.includes('Precio de la variante'))?.textContent).toContain('€ (EUR)');
+    expect(labels.find(label => label.textContent?.includes('Precio de venta de la variante'))?.textContent).toContain('€ (EUR)');
+  });
+
+  it('formats prices without changing the form value', async () => {
+    await create();
+    component.form.controls.price.setValue('1299.5');
+    fixture.detectChanges();
+    const input = fixture.nativeElement.querySelector('input[formControlName="price"]') as HTMLInputElement;
+    expect(input.value).toBe('€1,299.50');
+    input.dispatchEvent(new Event('focus'));
+    expect(input.value).toBe('1299.5');
+    input.dispatchEvent(new Event('blur'));
+    expect(input.value).toBe('€1,299.50');
+    expect(component.form.controls.price.value).toBe('1299.5');
+  });
+
+  it('links an accessory to the selected model without saving the phone draft', async () => {
+    await create();
+    completeForm();
+    service.compatibilityEditor.and.returnValue(of({ success: true, timestamp: '', data: [
+      { id: 'case', name: 'Funda', categoryId: 'cases', linked: false },
+    ] }));
+    component.form.patchValue({ isCellphone: true, modelId: 'model' });
+    component.accessoryCategory.set('cases');
+    expect(component.accessoryOptions().map(item => item.id)).toEqual(['case']);
+    await component.changeAccessory('case', true);
+    expect(service.addCompatibilities).toHaveBeenCalledWith('case', ['model']);
+    expect(service.create).not.toHaveBeenCalled();
   });
 
   it('saves the entered variants together without a synthetic default', async () => {
