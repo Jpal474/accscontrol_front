@@ -49,10 +49,20 @@
           <thead><tr><th>Fecha</th><th>Tipo / Producto</th><th>Cantidad</th><th>Motivo / Referencia</th><th>Series</th><th>Notas / Usuario</th></tr></thead>
           <tbody>
             @for (movement of movements(); track movement.id) {
-              <tr><td>{{ movement.createdAt | date:'short' }}</td><td>{{ typeLabels[movement.type] }} · {{ movement.productVariation.product.name }}<small>{{ movement.productVariation.sku }}</small></td>
+              <tr><td>{{ movement.createdAt | date:'dd/MM/yyyy' }}</td><td>{{ typeLabels[movement.type] }} · {{ movement.productVariation.product.name }}<small>{{ movement.productVariation.sku }}</small></td>
                 <td>{{ movement.quantity }}</td><td>{{ reasonLabels[movement.reason] }}<small>{{ movement.saleId || '—' }}</small></td>
-                <td class="serial-cell">{{ movement.serialNumbers?.join(', ') || '—' }}</td>
-                <td>{{ movement.notes || '—' }}<small class="identifiers">{{ movement.userId }}</small></td></tr>
+                <td class="movement-text-cell">
+                  @if (movement.serialNumbers?.join(', '); as serialNumbers) {
+                    <details class="movement-text"><summary><span>{{ serialNumbers }}</span></summary></details>
+                  } @else { — }
+                </td>
+                <td class="movement-text-cell">
+                  @if (movement.notes; as notes) {
+                    <details class="movement-text"><summary><span>{{ notes }}</span></summary></details>
+                  } @else { — }
+                  <small class="identifiers">{{ movement.userId }}</small>
+                </td>
+              </tr>
             } @empty { <tr><td colspan="6">Sin movimientos para esta consulta.</td></tr> }
           </tbody>
         </table>

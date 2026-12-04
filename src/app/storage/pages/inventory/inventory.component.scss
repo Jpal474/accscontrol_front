@@ -145,7 +145,33 @@ form p {
 .operation-items fieldset { min-width: 0; border: 1px solid var(--border); border-radius: 12px; padding: 1rem; margin: 0 0 1rem; }
 .operation-items legend { font-weight: 650; padding: 0 0.4rem; }
 .hint { color: var(--muted); font-size: 0.8rem; }
-.serial-cell { max-width: 260px; min-width: 140px; overflow-wrap: anywhere; }
+.movement-text-cell { max-width: 260px; min-width: 150px; }
+.movement-text summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  cursor: pointer;
+}
+.movement-text summary::before {
+  content: '';
+  flex: 0 0 auto;
+  width: 0.36rem;
+  height: 0.36rem;
+  border-block-start: 1px solid var(--accent);
+  border-inline-end: 1px solid var(--accent);
+  transform: rotate(45deg);
+}
+.movement-text summary span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.movement-text[open] summary::before { transform: rotate(135deg); }
+.movement-text[open] summary span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .pagination { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
 .pagination span { min-width: 0; text-align: center; overflow-wrap: anywhere; }
 .pagination button { width: auto; white-space: nowrap; }
