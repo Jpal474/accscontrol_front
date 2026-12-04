@@ -43,6 +43,12 @@ export class DashboardComponent {
   readonly shellHasSelector = computed(() => this.auth.currentUser()?.stores?.some(
     (membership: { role: string | null }) => membership.role?.toLowerCase() === 'owner',
   ));
+  readonly needsFirstStore = computed(() => {
+    const memberships = this.auth.currentUser()?.stores ?? [];
+    return this.shellHasSelector()
+      && this.auth.hasPermission('manage_store')
+      && !memberships.some((membership: { storeId: string | null }) => !!membership.storeId);
+  });
   readonly form = inject(FormBuilder).nonNullable.group({
     kind: ['' as ReportFilters['kind']],
     from: ['', Validators.required],

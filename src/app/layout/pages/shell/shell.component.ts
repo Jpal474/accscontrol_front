@@ -124,7 +124,7 @@ export class ShellComponent implements OnInit {
       related: [routes.repairDetail('')] });
     group('administration', 'Administraci\u00f3n', 'settings', [
       { label: 'Sucursales', icon: 'storefront', path: routes.store.list,
-        visible: can('view_all_stores') || can('manage_store'), related: [routes.store.register, routes.store.edit('')] },
+        visible: (can('view_all_stores') && this.authSevice.isPlatformAdmin()) || (can('manage_store') && this.isStoreOwner()), related: [routes.store.register, routes.store.edit('')] },
       { label: 'Equipo', icon: 'groups', path: can('view_staff') ? routes.staff.list : routes.staff.register,
         visible: can('view_staff') || can('manage_staff'), related: [routes.staff.register, routes.staff.edit('')] },
       { label: 'Cat\u00e1logos', icon: 'folder_open', path: routes.catalog.list, visible: this.canManageCatalogs(),

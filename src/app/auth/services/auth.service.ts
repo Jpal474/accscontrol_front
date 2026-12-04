@@ -40,7 +40,6 @@ export class AuthService {
   private readonly _token = signal<string | null>(null);
   private readonly _currentUser = signal<any | null>(null);
 
-  // ¡Los permisos se cargan de forma 100% síncrona al instante!
   private readonly _permissions = signal<string[]>(this.getStoredPermissions());
 
   private readonly _mustChangePassword = signal(false);
@@ -55,11 +54,14 @@ export class AuthService {
   readonly isAuthenticated = computed(() => !!this._token());
   readonly busy = signal(false);
 
-  constructor() {
-    this.cargarSesionAlIniciar();
-  }
+  readonly sessionRestored = this.cargarSesionAlIniciar();
+  readonly isStoreOwner = computed(() => {
+    const user: User | null = this.currentUser();
+    return user?.globalRole?.trim().toLowerCase() === 'owner'
+      || user?.stores?.some(store => store.role?.trim().toLowerCase() === 'owner') === true;
+  });
 
-  private cargarSesionAlIniciar() {
+  private async cargarSesionAlIniciar() {
     if (!this.isBrowser) return;
 
     try {
@@ -71,7 +73,7 @@ export class AuthService {
       }
 
       // 2. Usuario cifrado (único que requiere asincronía)
-      this.storageService.getItem<User>(this.USER_KEY).then((storedUser) => {
+      await this.storageService.getItem<User>(this.USER_KEY).then((storedUser) => {
         if (storedUser && storedToken && this._token() === storedToken) {
           this.syncSelectedStore(storedUser);
           this._currentUser.set(storedUser);

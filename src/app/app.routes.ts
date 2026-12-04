@@ -93,7 +93,7 @@ export const routes: Routes = [
       },
       {
         path: 'register-store',
-        data: { permissions: ['manage_store'] },
+        data: { permissions: ['manage_store'], storeAccess: 'owner' },
         loadComponent: () =>
           import('./store/pages/register-store/register-store.component').then(
             (m) => m.RegisterStoreComponent,
@@ -109,7 +109,7 @@ export const routes: Routes = [
       },
       {
         path: 'stores-list',
-        data: { permissions: ['manage_store', 'view_all_stores'] },
+        data: { permissions: ['manage_store', 'view_all_stores'], storeAccess: 'list' },
         loadComponent: () =>
           import('./store/pages/stores-list/stores-list.component').then(
             (m) => m.StoresListComponent,

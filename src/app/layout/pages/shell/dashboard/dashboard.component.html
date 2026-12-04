@@ -25,7 +25,12 @@
     </div>
   }
   @if (!selectedStore()) {
-    @if (!dashboard.platformSummary || dashboard.stores.length) {
+    @if (needsFirstStore()) {
+      <app-empty-state title="Registra tu primera tienda"
+        description="No hay tiendas registradas aún, para registrar una tienda, de clic en el botón de abajo">
+        <a class="button primary" [routerLink]="routes.store.register">Registrar tienda</a>
+      </app-empty-state>
+    } @else if (!dashboard.platformSummary || dashboard.stores.length) {
       <app-empty-state title="Selecciona una tienda"
         description="Los reportes muestran las operaciones de la tienda seleccionada." />
     }
