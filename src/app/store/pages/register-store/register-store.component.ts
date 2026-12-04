@@ -3,7 +3,7 @@ import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CatalogRequest } from '../../../shared/interfaces/catalogs.interface';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 import { AddressComponent } from '../../../shared/components/address/address.component';
@@ -23,6 +23,7 @@ import { RoutesService } from '../../../shared/services/routes.service';
     SkeletonComponent,
     AddressComponent,
     CatalogSelectComponent,
+    RouterLink,
   ],
   templateUrl: './register-store.component.html',
   styleUrl: './register-store.component.scss',
@@ -35,6 +36,7 @@ export class RegisterStoreComponent implements OnInit {
   private readonly catalogsService = inject(CatalogsService);
   private readonly toastService = inject(ToastService);
   private readonly routesService = inject(RoutesService);
+  readonly storesListRoute = this.routesService.routes.app.store.list;
   readonly registered = signal(false);
   readonly busy = signal(false);
   readonly error = signal('');

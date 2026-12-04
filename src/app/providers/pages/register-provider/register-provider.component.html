@@ -1,11 +1,11 @@
 <app-page-header [title]="providerId() ? 'Editar proveedor' : 'Registrar proveedor'"
   subtitle="Administra los datos comerciales, fiscales y de contacto.">
-  @if (auth.hasPermission('view_providers')) {
-    <a class="button" routerLink="/app/providers-list">Volver al listado</a>
-  }
 </app-page-header>
 
 <section class="card">
+  @if (!saved() && auth.hasPermission('view_providers')) {
+    <a class="register-back" routerLink="/app/providers-list"><span aria-hidden="true">←</span> Volver</a>
+  }
   @if (!store.selectedStoreId()) {
     <p role="status">Selecciona una tienda para registrar o editar un proveedor.</p>
   } @else if (loading()) {
@@ -38,18 +38,14 @@
           <label>Razón social <input appInput formControlName="fiscalName" maxlength="150" /></label>
           <label>Teléfono <input appInput type="tel" formControlName="phoneNumber" maxlength="20" required [attr.aria-invalid]="invalid('phoneNumber')"
               [attr.aria-describedby]="invalid('phoneNumber') ? 'provider-phoneNumber-error' : null" />
-            @if (invalid('phoneNumber')) {
+            @if (invalid('phoneNumber', 'pattern') && !form.controls.phoneNumber.hasError('maxlength')) {
               <small id="provider-phoneNumber-error" class="error">Ingresa un teléfono de 7 a 15 dígitos.</small>
             }</label>
-          <label>Correo electrónico <input appInput type="email" formControlName="email" required maxlength="254" [attr.aria-invalid]="invalid('email')"
-              [attr.aria-describedby]="invalid('email') ? 'provider-email-error' : null" />
-            @if (invalid('email')) {
-              <small id="provider-email-error" class="error">Ingresa un correo electrónico válido.</small>
-            }</label>
+          <label>Correo electrónico <input appInput type="email" formControlName="email" required maxlength="254" [attr.aria-invalid]="invalid('email')" /></label>
           <label>RFC
             <input appInput formControlName="rfc" maxlength="13" autocapitalize="characters" spellcheck="false"
               [attr.aria-invalid]="invalid('rfc')" [attr.aria-describedby]="invalid('rfc') ? 'provider-rfc-error' : null" />
-            @if (invalid('rfc')) {
+            @if (invalid('rfc', 'pattern') && !form.controls.rfc.hasError('maxlength')) {
               <small id="provider-rfc-error" class="error">Ingresa un RFC de 12 o 13 caracteres, con fecha y homoclave.</small>
             }</label>
           <label class="checkbox"><input appInput type="checkbox" formControlName="isActive" /> Proveedor activo</label>
@@ -69,14 +65,10 @@
           </label>
           <label>Teléfono de contacto <input appInput type="tel" formControlName="contactPhone" maxlength="20" [attr.aria-invalid]="invalid('contactPhone')"
               [attr.aria-describedby]="invalid('contactPhone') ? 'provider-contactPhone-error' : null" />
-            @if (invalid('contactPhone')) {
+            @if (invalid('contactPhone', 'pattern') && !form.controls.contactPhone.hasError('maxlength')) {
               <small id="provider-contactPhone-error" class="error">Ingresa un teléfono de 7 a 15 dígitos.</small>
             }</label>
-          <label>Correo de contacto <input appInput type="email" formControlName="contactEmail" maxlength="254" [attr.aria-invalid]="invalid('contactEmail')"
-              [attr.aria-describedby]="invalid('contactEmail') ? 'provider-contactEmail-error' : null" />
-            @if (invalid('contactEmail')) {
-              <small id="provider-contactEmail-error" class="error">Ingresa un correo electrónico válido.</small>
-            }</label>
+          <label>Correo de contacto <input appInput type="email" formControlName="contactEmail" maxlength="254" [attr.aria-invalid]="invalid('contactEmail')" /></label>
         </div>
       </fieldset>
       <fieldset [disabled]="busy()">

@@ -4,7 +4,7 @@
     <!-- Calle -->
     <label [for]="prefix() + '-street'">
       Calle
-      <input appInput
+      <input appInput maxlength="160"
         [id]="prefix() + '-street'"
         formControlName="street"
         autocomplete="address-line1"
@@ -16,7 +16,7 @@
     <!-- Número exterior -->
     <label [for]="prefix() + '-externalNumber'">
       Núm. Exterior
-      <input appInput
+      <input appInput maxlength="50"
         [id]="prefix() + '-externalNumber'"
         formControlName="externalNumber"
         placeholder="123"
@@ -27,7 +27,7 @@
     <!-- Número interior -->
     <label [for]="prefix() + '-internalNumber'">
       Núm. Interior (Opcional)
-      <input appInput
+      <input appInput maxlength="50"
         [id]="prefix() + '-internalNumber'"
         formControlName="internalNumber"
         placeholder="Depto 4B"
@@ -37,7 +37,7 @@
     <!-- Colonia / Barrio -->
     <label [for]="prefix() + '-neighborhood'">
       Colonia
-      <input appInput
+      <input appInput maxlength="160"
         [id]="prefix() + '-neighborhood'"
         formControlName="neighborhood"
         placeholder="Centro"

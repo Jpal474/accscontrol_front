@@ -1,3 +1,4 @@
+import { personalNameWithoutNumbers } from '../../../shared/forms/personal-name.validator';
 import { InputComponent } from '../../../shared/components/input/input.component';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { faqData, features, problems } from './landing.data';
@@ -44,7 +45,7 @@ export class LandingComponent implements OnInit {
   }
   private initForm(): void {
     this.form = this.fb.group({
-      displayName: ['', [Validators.required, Validators.maxLength(160)]],
+      displayName: ['', [Validators.required, personalNameWithoutNumbers, Validators.maxLength(160)]],
       email: [
         '',
         [Validators.required, Validators.email, Validators.maxLength(254)],

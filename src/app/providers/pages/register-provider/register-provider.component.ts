@@ -148,7 +148,7 @@ export class RegisterProviderComponent {
     this.form.patchValue({ ...normalized, address: location });
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.error.set('Revisa los datos del proveedor y la dirección.');
+      this.error.set('');
       return;
     }
 

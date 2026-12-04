@@ -81,7 +81,7 @@
             <legend class="sr-only">Datos de tu solicitud</legend>
             <div class="form-row">
               <label>
-                Nombre *
+                Nombre
                 <input appInput
                   formControlName="displayName"
                   autocomplete="name"
@@ -95,7 +95,7 @@
                 />
               </label>
               <label>
-                Correo electrónico *
+                Correo electrónico
                 <input appInput
                   type="email"
                   formControlName="email"
@@ -111,7 +111,7 @@
             </div>
             <div class="form-row">
               <label>
-                Nombre del negocio *
+                Nombre del negocio
                 <input appInput
                   formControlName="companyName"
                   autocomplete="organization"
@@ -140,6 +140,9 @@
                   <option value="4-10">4 a 10 sucursales</option>
                   <option value="10+">Más de 10 sucursales</option>
                 </select>
+                @if (form.controls.branches.touched && form.controls.branches.invalid) {
+                  <small class="form-error">Selecciona el número de sucursales.</small>
+                }
               </label>
             </div>
             <label>
@@ -153,12 +156,6 @@
             </label>
           </fieldset>
 
-          @if (form.touched && form.invalid) {
-            <p role="alert" class="form-error">
-              Completa los campos obligatorios y escribe un correo válido. El
-              mensaje es opcional y admite hasta 900 caracteres.
-            </p>
-          }
           @if (error()) {
             <p role="alert" class="form-error">{{ error() }}</p>
           }

@@ -1,3 +1,4 @@
+import { personalNameWithoutNumbers } from '../../../shared/forms/personal-name.validator';
 import { InputComponent } from '../../../shared/components/input/input.component';
 ﻿import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -33,8 +34,8 @@ export class RegisterClientComponent {
   readonly loadFailed = signal(false);
   readonly clientId = signal<string | null>(null);
   readonly form = this.fb.nonNullable.group({
-    name: ['', [Validators.required, Validators.minLength(2), Validators.pattern(CLIENT_NAME_PATTERN), Validators.maxLength(100)]],
-    lastName: ['', [Validators.required, Validators.minLength(2), Validators.pattern(CLIENT_NAME_PATTERN), Validators.maxLength(100)]],
+    name: ['', [Validators.required, personalNameWithoutNumbers, Validators.minLength(2), Validators.pattern(CLIENT_NAME_PATTERN), Validators.maxLength(100)]],
+    lastName: ['', [Validators.required, personalNameWithoutNumbers, Validators.minLength(2), Validators.pattern(CLIENT_NAME_PATTERN), Validators.maxLength(100)]],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
     phoneNumber: ['', [Validators.required, Validators.pattern(/^\d{10}$/)]],
     isActive: [true],
@@ -73,7 +74,7 @@ export class RegisterClientComponent {
     const normalizeName = (value: string) => value.normalize('NFC').trim().replace(/ +/g, ' ');
     const body = { ...values, name: normalizeName(values.name), lastName: normalizeName(values.lastName), email: values.email.trim().toLowerCase(), phoneNumber: values.phoneNumber.trim() };
     this.form.patchValue(body);
-    if (this.form.invalid) { this.form.markAllAsTouched(); this.error.set('Revisa los campos señalados antes de guardar.'); return; }
+    if (this.form.invalid) { this.form.markAllAsTouched(); this.error.set(''); return; }
     const id = this.clientId();
     this.busy.set(true); this.error.set('');
     const request = id ? this.service.update(id, body) : this.service.create(body);

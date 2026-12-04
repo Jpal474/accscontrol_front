@@ -1,3 +1,4 @@
+import { personalNameWithoutNumbers } from '../../../shared/forms/personal-name.validator';
 import { InputComponent } from '../../../shared/components/input/input.component';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -30,7 +31,7 @@ export class RequestAccessComponent {
   readonly error = signal('');
 
   readonly form = this.fb.nonNullable.group({
-    displayName: ['', [Validators.required, Validators.maxLength(160)]],
+    displayName: ['', [Validators.required, personalNameWithoutNumbers, Validators.maxLength(160)]],
     email: [
       '',
       [Validators.required, Validators.email, Validators.maxLength(254)],

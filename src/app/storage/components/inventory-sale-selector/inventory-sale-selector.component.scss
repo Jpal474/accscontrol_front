@@ -1,7 +1,7 @@
 :host { display: block; position: relative; width: 100%; max-width: 100%; min-width: 0; color: var(--text); font-size: .85rem; }
 label { display: block; margin-bottom: .45rem; font-weight: 650; small { font-weight: 400; color: var(--muted); } }
 button, input { font: inherit; color: inherit; }
-button { cursor: pointer; } button:disabled { cursor: wait; opacity: .6; }
+button { cursor: pointer; } button:disabled { cursor: not-allowed; opacity: .6; }
 svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; flex-shrink: 0; }
 .sale-input { display: flex; align-items: center; min-height: var(--control-height, 44px); box-sizing: border-box; gap: .5rem; border: 1px solid var(--primary, #2056a4); border-radius: 10px; padding: .45rem .65rem; background: var(--surface);
   &:focus-within { outline: 3px solid color-mix(in srgb, var(--primary, #2056a4) 20%, transparent); }

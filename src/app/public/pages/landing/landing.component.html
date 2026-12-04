@@ -918,23 +918,12 @@
                     >{{ error() }}
                   </div>
                 }
-                @if (form.touched && form.invalid) {
-                  <div
-                    role="alert"
-                    data-state="invalid"
-                    class="request-access-form-layout-5"
-                  >
-                    <span aria-hidden="true" class="request-access-form-label-3"
-                      >warning</span
-                    >Revisa los campos marcados para continuar.
-                  </div>
-                }
                 <div class="request-access-form-layout-6">
                   <label
                     data-component="form-field"
                     class="request-access-form-label-4"
                   >
-                    <span class="request-access-form-label-5">Nombre *</span>
+                    <span class="request-access-form-label-5">Nombre</span>
                     <input appInput
                       type="text"
                       autocomplete="name"
@@ -943,18 +932,13 @@
                       maxlength="160"
                       class="request-access-form-input"
                     />
-                    @if (fieldError("displayName")) {
-                      <span class="request-access-form-label-6">{{
-                        fieldError("displayName")
-                      }}</span>
-                    }
                   </label>
                   <label
                     data-component="form-field"
                     class="request-access-form-label-4"
                   >
                     <span class="request-access-form-label-5"
-                      >Correo electrónico *</span
+                      >Correo electrónico</span
                     >
                     <input appInput
                       type="email"
@@ -964,11 +948,6 @@
                       maxlength="254"
                       class="request-access-form-input"
                     />
-                    @if (fieldError("email")) {
-                      <span class="request-access-form-label-6">{{
-                        fieldError("email")
-                      }}</span>
-                    }
                   </label>
                 </div>
                 <div class="request-access-form-layout-6">
@@ -977,7 +956,7 @@
                     class="request-access-form-label-4"
                   >
                     <span class="request-access-form-label-5"
-                      >Nombre del negocio *</span
+                      >Nombre del negocio</span
                     >
                     <input appInput
                       type="text"
@@ -987,11 +966,6 @@
                       maxlength="160"
                       class="request-access-form-input"
                     />
-                    @if (fieldError("companyName")) {
-                      <span class="request-access-form-label-6">{{
-                        fieldError("companyName")
-                      }}</span>
-                    }
                   </label>
                   <label
                     data-component="form-field"

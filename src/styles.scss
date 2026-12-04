@@ -68,7 +68,7 @@ button:hover {
   background: var(--surface-alt);
 }
 button:disabled {
-  cursor: wait;
+  cursor: not-allowed;
   opacity: 0.65;
 }
 .primary {
@@ -98,10 +98,13 @@ select {
   min-width: 0;
 }
 select {
-  border-inline-start: 3px solid var(--accent);
+  border-inline-start: 3px solid var(--select-accent, var(--accent));
 }
-select[aria-invalid='true'] {
-  border-inline-start-color: var(--danger);
+select:is([aria-invalid='true'], .ng-invalid.ng-touched, :user-invalid),
+.ng-submitted select.ng-invalid {
+  --select-accent: var(--danger);
+  border-color: var(--danger);
+  background-color: var(--danger-soft);
 }
 input::placeholder {
   color: var(--muted);
@@ -221,3 +224,17 @@ button.danger {
     display: none !important;
   }
 }
+
+
+.register-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: fit-content;
+  margin: 0.75rem 1rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.register-back:hover { text-decoration: underline; }
+.editor-intro > .register-back { margin: 0 0 0.5rem; }

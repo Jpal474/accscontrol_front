@@ -1,3 +1,4 @@
+import { personalNameWithoutNumbers } from '../../../shared/forms/personal-name.validator';
 import { InputComponent } from '../../../shared/components/input/input.component';
 ﻿import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -20,15 +21,15 @@ export class RegisterAdminComponent {
   readonly busy = signal(false);
   readonly error = signal('');
   readonly form = inject(FormBuilder).nonNullable.group({
-    name: ['', [Validators.required, Validators.minLength(2)]],
-    lastName: ['', [Validators.required, Validators.minLength(2)]],
+    name: ['', [Validators.required, personalNameWithoutNumbers, Validators.minLength(2)]],
+    lastName: ['', [Validators.required, personalNameWithoutNumbers, Validators.minLength(2)]],
     email: ['', [Validators.required, Validators.email]],
   });
   submit() {
     if (this.busy()) return;
+    this.error.set('');
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     this.busy.set(true);
-    this.error.set('');
     this.service.createAdmin(this.form.getRawValue()).pipe(
       takeUntilDestroyed(this.destroyRef), finalize(() => this.busy.set(false)),
     ).subscribe({

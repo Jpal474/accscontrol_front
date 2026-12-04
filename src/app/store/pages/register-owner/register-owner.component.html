@@ -5,6 +5,7 @@
 
 <section class="card">
   @if (!registered()) {
+    <a class="register-back" [routerLink]="ownersListRoute"><span aria-hidden="true">←</span> Volver</a>
     <form class="editor-section" [formGroup]="owner">
       <header class="editor-intro">
         <span class="editor-number">01</span>
@@ -22,17 +23,17 @@
         <div class="form-grid">
           <label>
             Nombre del dueño
-            <input appInput formControlName="name" required />
+            <input appInput maxlength="160" formControlName="name" required />
           </label>
 
           <label>
             Apellido(s)
-            <input appInput formControlName="lastName" required />
+            <input appInput maxlength="160" formControlName="lastName" required />
           </label>
 
           <label>
             Correo Electrónico
-            <input appInput
+            <input appInput maxlength="254"
               formControlName="email"
               placeholder="mitienda@gmail.com"
               required
@@ -84,6 +85,7 @@
         >
           Registrar otro dueño
         </button>
+        <a class="button" [routerLink]="ownersListRoute">Volver a la lista</a>
       </div>
     </div>
   }

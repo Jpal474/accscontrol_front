@@ -1,13 +1,23 @@
 ﻿<app-page-header title="Registrar en catálogos" subtitle="Elige el catálogo y captura los datos del nuevo registro." />
 <section class="card">
-  <label>Catálogo<select [ngModel]="kind()" (ngModelChange)="selectKind($event)" [disabled]="busy()">@for (item of definitions; track item.key) { <option [value]="item.key">{{ item.label }}</option> }</select></label>
+    <a class="register-back" routerLink="/app/catalogs-list" [queryParams]="{ kind: kind() }"><span aria-hidden="true">←</span> Volver</a>
+  <label>Catálogo<select [ngModel]="kind()" (ngModelChange)="selectKind($event)" [disabled]="busy() || registered()">@for (item of definitions; track item.key) { <option [value]="item.key">{{ item.label }}</option> }</select></label>
   @if (!store.selectedStoreId()) { <p>Selecciona una tienda para registrar datos en sus catálogos.</p> }
-  @else {
+  @else if (registered()) {
+    <section class="catalog-success" role="status">
+      <h2>Registro exitoso</h2>
+      <p>El registro se guardó correctamente.</p>
+      <div class="actions">
+        <button type="button" class="primary" (click)="registerAnother()">Registrar otro</button>
+        <a class="button" routerLink="/app/catalogs-list" [queryParams]="{ kind: kind() }">Volver a la lista</a>
+      </div>
+    </section>
+  } @else {
     @if (definition()?.shared) { <p>Este registro estará disponible en todas las tiendas que comparten el catálogo de productos.</p> }
     <form [formGroup]="form" (ngSubmit)="submit()" class="catalog-form">
       <label>{{ kind() === 'locations' ? 'Código de ubicación' : kind() === 'models' ? 'Modelo' : 'Nombre' }}
         <input appInput formControlName="name" [maxlength]="kind() === 'locations' ? 15 : 100" required />
-        @if (form.controls.name.invalid && form.controls.name.touched) { <small class="error">Este campo es obligatorio. Máximo {{ kind() === 'locations' ? 15 : 100 }} caracteres.</small> }
+        @if (form.controls.name.hasError('pattern') && !form.controls.name.hasError('maxlength') && form.controls.name.touched) { <small class="error">Ingresa un nombre que no esté vacío.</small> }
       </label>
       @if (kind() === 'locations') {
         <label>Descripción<input appInput formControlName="description" maxlength="100" /></label>
@@ -24,7 +34,7 @@
       }
       <label class="checkbox-label"><input appInput type="checkbox" formControlName="isActive" />Activo</label>
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-      <div class="actions"><button class="primary" type="submit" [disabled]="busy()">{{ busy() ? 'Guardando...' : 'Guardar registro' }}</button><a class="button" routerLink="/app/catalogs-list" [queryParams]="{ kind: kind() }">Volver al listado</a></div>
+      <div class="actions"><button class="primary" type="submit" [disabled]="busy()">{{ busy() ? 'Guardando...' : 'Guardar registro' }}</button></div>
     </form>
   }
 </section>

@@ -1,3 +1,4 @@
+import { personalNameWithoutNumbers } from '../../../shared/forms/personal-name.validator';
 import { InputComponent } from '../../../shared/components/input/input.component';
 import { Component, Inject, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -21,6 +22,7 @@ export class RegisterOwnerComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly toastService = inject(ToastService);
   private readonly routesService = inject(RoutesService);
+  readonly ownersListRoute = this.routesService.routes.app.owner.list;
   readonly busy = signal(false);
   readonly registered = signal(false);
 
@@ -33,6 +35,7 @@ export class RegisterOwnerComponent implements OnInit {
       '',
       [
         Validators.required,
+        personalNameWithoutNumbers,
         Validators.maxLength(160),
         Validators.pattern(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/),
       ],
@@ -41,6 +44,7 @@ export class RegisterOwnerComponent implements OnInit {
       '',
       [
         Validators.required,
+        personalNameWithoutNumbers,
         Validators.maxLength(160),
         Validators.pattern(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/),
       ],

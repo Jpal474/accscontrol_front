@@ -8,6 +8,7 @@
   <section class="card" role="status"><h2>Selecciona una tienda</h2><p>Elige la tienda en el menú superior para registrar o editar su personal.</p></section>
 } @else if (!registered()) {
   <section class="card invitation">
+    <a class="register-back" [routerLink]="staffListRoute"><span aria-hidden="true">←</span> Volver</a>
     <h2>{{ editing() ? "Editar asignación" : "Registrar empleado" }}</h2>
 
     <form class="editor-section" [formGroup]="form" (ngSubmit)="onSubmit()">
@@ -22,35 +23,23 @@
           <!-- Nombre -->
           <label>
             Nombre(s)
-            <input appInput
+            <input appInput maxlength="100" minlength="2"
               formControlName="name"
               [readOnly]="!!editing()"
               placeholder="Ej. Juan Carlos"
               required
             />
-            @if (form.get("name")?.invalid && form.get("name")?.touched) {
-              <small class="error" role="alert"
-                >El nombre es obligatorio.</small
-              >
-            }
           </label>
 
           <!-- Apellido -->
           <label>
             Apellidos
-            <input appInput
+            <input appInput maxlength="200" minlength="2"
               formControlName="lastName"
               [readOnly]="!!editing()"
               placeholder="Ej. Pérez López"
               required
             />
-            @if (
-              form.get("lastName")?.invalid && form.get("lastName")?.touched
-            ) {
-              <small class="error" role="alert"
-                >El apellido es obligatorio.</small
-              >
-            }
           </label>
 
           <!-- Correo -->
@@ -63,11 +52,6 @@
               placeholder="correo@negocio.com"
               required
             />
-            @if (form.get("email")?.invalid && form.get("email")?.touched) {
-              <small class="error" role="alert"
-                >Ingresa un correo electrónico válido.</small
-              >
-            }
           </label>
 
           <!-- Rol -->
@@ -91,11 +75,6 @@
           en el menú superior.
         </p>
 
-        @if (form.touched && form.invalid) {
-          <p class="form-error" role="alert">
-            Por favor, completa todos los campos requeridos correctamente.
-          </p>
-        }
 
         @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
         <div class="form-actions">
@@ -140,6 +119,7 @@
       >
         Registrar otro miembro de staff
       </button>
+      <a class="button" [routerLink]="staffListRoute">Volver a la lista</a>
     </div>
   </div>
 }

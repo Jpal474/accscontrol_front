@@ -1,3 +1,4 @@
+import { personalNameWithoutNumbers } from '../../../shared/forms/personal-name.validator';
 import { InputComponent } from '../../../shared/components/input/input.component';
 import { Component, inject, signal, viewChild, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -12,11 +13,12 @@ import {
 } from '../../interfaces/staff.interface';
 import { CatalogSelectComponent } from '../../../shared/components/catalog-select/catalog-select.component';
 import { CatalogsService } from '../../../shared/services/catalogs.service';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { CatalogRequest } from '../../../shared/interfaces/catalogs.interface';
 import { translateRoleName } from '../../../shared/i18n/roles.es';
 import { SelectedStoreService } from '../../../shared/services/selected-store.service';
+import { RoutesService } from '../../../shared/services/routes.service';
 
 @Component({
   selector: 'app-register-staff',
@@ -27,12 +29,14 @@ import { SelectedStoreService } from '../../../shared/services/selected-store.se
     SkeletonComponent,
     ConfirmDialogComponent,
     CatalogSelectComponent,
+    RouterLink,
   ],
   templateUrl: './register-staff.component.html',
   styleUrl: './register-staff.component.scss',
 })
 export class RegisterStaffComponent implements OnInit {
   readonly selectedStore = inject(SelectedStoreService);
+  readonly staffListRoute = inject(RoutesService).routes.app.staff.list;
   private readonly fb = inject(FormBuilder);
   private readonly staffService = inject(StaffService);
   private readonly toastService = inject(ToastService);
@@ -49,11 +53,11 @@ export class RegisterStaffComponent implements OnInit {
   readonly form = this.fb.nonNullable.group({
     name: [
       '',
-      [Validators.required, Validators.minLength(2), Validators.maxLength(100)],
+      [Validators.required, personalNameWithoutNumbers, Validators.minLength(2), Validators.maxLength(100)],
     ],
     lastName: [
       '',
-      [Validators.required, Validators.minLength(2), Validators.maxLength(200)],
+      [Validators.required, personalNameWithoutNumbers, Validators.minLength(2), Validators.maxLength(200)],
     ],
     email: ['', [Validators.required, Validators.email]],
     roleId: ['', [Validators.required]],

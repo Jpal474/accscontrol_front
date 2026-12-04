@@ -30,7 +30,7 @@
       <div class="form-grid">
         <label>
           Nombre de opción
-          <input appInput formControlName="name" required />
+          <input appInput maxlength="100" formControlName="name" required />
         </label>
 
         @if (kind() === "deviceModels") {
@@ -53,9 +53,6 @@
         </label>
       </div>
 
-      @if (form.touched && form.invalid) {
-        <p class="form-error" role="alert">Escribe un nombre válido.</p>
-      }
       @if (error()) {
         <p class="form-error" role="alert">{{ error() }}</p>
       }
