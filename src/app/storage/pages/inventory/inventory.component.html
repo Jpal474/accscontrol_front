@@ -21,7 +21,7 @@
         @for (reason of reasons; track reason) { <option [value]="reason">{{ reasonLabels[reason] }}</option> }
       </select></label>
     }
-    <button type="submit" [disabled]="loading() || busy()">Consultar</button>
+    <button type="submit" class="primary" [disabled]="loading() || busy()">Consultar</button>
   </form>
   @if (variantsFailed()) { <p class="error" role="alert">No se pudieron cargar las variantes. <button type="button" (click)="loadVariants()">Reintentar variantes</button></p> }
   @if (targetsFailed() && operation.controls.action.value === 'TRANSFER') { <p class="error" role="alert">No se pudieron cargar las tiendas de destino. <button type="button" (click)="loadTargets()">Reintentar tiendas</button></p> }

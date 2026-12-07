@@ -186,7 +186,8 @@ form p {
 
 :host { --inventory-outline: color-mix(in srgb, #0b1240 35%, var(--surface)); }
 :host-context([data-theme='dark']) { --inventory-outline: color-mix(in srgb, var(--accent) 55%, var(--surface)); }
-.panel, input, select, textarea, .operation-items fieldset, .units-dialog { border: 1px solid var(--inventory-outline); }
+.panel, input, select, textarea, .operation-items fieldset, .units-dialog { border-color: var(--inventory-outline); }
+select { border-inline-start-color: var(--select-accent, var(--accent)); }
 .panel { box-shadow: 0 3px 12px #0b124008; }
 input:hover, select:hover, textarea:hover { border-color: var(--accent); }
 input:focus-visible, select:focus-visible, textarea:focus-visible { border-color: var(--accent); }
