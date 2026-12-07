@@ -1,5 +1,9 @@
 import { InputComponent } from '../../../shared/components/input/input.component';
+import { CatalogSelectComponent } from '../../../shared/components/catalog-select/catalog-select.component';
+import { CatalogRequest } from '../../../shared/interfaces/catalogs.interface';
+import { productCatalogOptions } from '../../utils/product-catalog-options';
 import { Component, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { SelectedStoreService } from '../../../shared/services/selected-store.service';
@@ -11,7 +15,7 @@ import { formatProductMoney } from '../../utils/product-money';
 @Component({
   selector: 'app-compabilities-list',
   standalone: true,
-  imports: [InputComponent, ReactiveFormsModule, PageHeaderComponent],
+  imports: [CatalogSelectComponent, InputComponent, ReactiveFormsModule, PageHeaderComponent],
   templateUrl: './compabilities-list.component.html',
   styleUrl: './compabilities-list.component.scss',
 })
@@ -23,6 +27,8 @@ export class CompabilitiesListComponent {
   readonly models = signal<CompatibilityModel[]>([]);
   readonly brands = computed(() => this.groupModels(this.models()));
   readonly modelOptions = computed(() => this.brands().find(brand => brand.id === this.brand())?.models ?? []);
+  readonly fetchBrands = (query: CatalogRequest) => productCatalogOptions(this.brands(), query);
+  readonly fetchModels = (query: CatalogRequest) => productCatalogOptions(this.modelOptions(), query);
   readonly results = signal<CompatibilityResults | null>(null);
   readonly modelsLoading = signal(false);
   readonly resultsLoading = signal(false);
@@ -37,10 +43,13 @@ export class CompabilitiesListComponent {
   private readonly request = signal<{ storeId: string; modelId: string } | null>(null);
 
   constructor() {
+    this.filters.controls.brand.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.changeBrand());
+    this.filters.controls.model.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.clearResults());
+
     effect(onCleanup => {
       const storeId = this.store.selectedStoreId();
       this.reload();
-      this.filters.reset();
+      this.filters.reset(undefined, { emitEvent: false });
       this.brand.set('');
       this.models.set([]);
       this.modelsError.set(false);
@@ -72,7 +81,7 @@ export class CompabilitiesListComponent {
 
   changeBrand() {
     this.brand.set(this.filters.controls.brand.value);
-    this.filters.controls.model.reset();
+    this.filters.controls.model.reset('', { emitEvent: false });
     this.clearResults();
   }
 

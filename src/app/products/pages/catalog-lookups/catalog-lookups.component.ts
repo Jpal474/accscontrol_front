@@ -1,4 +1,7 @@
 import { InputComponent } from '../../../shared/components/input/input.component';
+import { CatalogSelectComponent } from '../../../shared/components/catalog-select/catalog-select.component';
+import { CatalogRequest } from '../../../shared/interfaces/catalogs.interface';
+import { productCatalogOption, productCatalogOptions } from '../../utils/product-catalog-options';
 import { Component, computed, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CatalogLookups } from '../../interfaces/catalogs.interface';
@@ -9,7 +12,7 @@ import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.
 @Component({
   selector: 'app-catalog-lookups',
   standalone: true,
-  imports: [InputComponent,
+  imports: [CatalogSelectComponent, InputComponent,
     ReactiveFormsModule,
     RouterLink,
     PageHeaderComponent,
@@ -69,6 +72,9 @@ export class CatalogLookupsComponent {
   readonly error = signal('');
 
   readonly records = computed(() => this.data()?.[this.kind()] || []);
+  readonly catalogOption = productCatalogOption;
+  readonly fetchDeviceBrands = (query: CatalogRequest) =>
+    productCatalogOptions(this.data().deviceBrands.filter((brand: { active: boolean }) => brand.active), query);
 
   private readonly fb = new FormBuilder();
   readonly form = this.fb.nonNullable.group({

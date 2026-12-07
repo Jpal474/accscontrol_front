@@ -1,11 +1,13 @@
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
+import { CatalogSelectComponent } from '../../../shared/components/catalog-select/catalog-select.component';
+import { CatalogRequest } from '../../../shared/interfaces/catalogs.interface';
 import { InputComponent } from '../../../shared/components/input/input.component';
 ﻿import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ElementRef } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { EMPTY, Observable, Subject, catchError, finalize, forkJoin, startWith, switchMap, tap, takeUntil } from 'rxjs';
+import { EMPTY, Observable, Subject, catchError, finalize, forkJoin, map, startWith, switchMap, tap, takeUntil } from 'rxjs';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { DataTableComponent } from '../../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
@@ -28,7 +30,6 @@ interface ProductRow {
   sku: string;
   price: string;
   purchasePrice: string;
-  models: string;
   status: string;
   isActive: boolean;
   disableAction: boolean;
@@ -38,7 +39,7 @@ interface ProductRow {
 
 @Component({
   selector: 'app-products-list', standalone: true,
-  imports: [PaginationComponent, InputComponent, ReactiveFormsModule, RouterLink, PageHeaderComponent, DataTableComponent,
+  imports: [CatalogSelectComponent, PaginationComponent, InputComponent, ReactiveFormsModule, RouterLink, PageHeaderComponent, DataTableComponent,
     EmptyStateComponent, SkeletonComponent, ConfirmDialogComponent],
   templateUrl: './products-list.component.html', styleUrl: './products-list.component.scss',
 })
@@ -53,14 +54,14 @@ export class ProductsListComponent {
   private readonly refresh = new Subject<void>();
   private readonly storeChanged = new Subject<void>();
   readonly currency = signal<StoreCurrency | null>(null);
-  readonly lookupLoading = signal({ brands: false, categories: false });
-  private loadedLookups = new Set<'brands' | 'categories'>();
+  readonly categoriesLoading = signal(false);
+  private categoriesLoaded = false;
   readonly confirmation = viewChild.required(ConfirmDialogComponent);
   readonly imageModal = viewChild<ElementRef<HTMLDialogElement>>('imageModal');
   readonly preview = signal<{ name: string; image: string | null } | null>(null);
   readonly imageFailed = signal(false);
   readonly products = signal<Product[]>([]);
-  readonly lookups = signal<ProductLookups>({ categories: [], brands: [], models: [] });
+  readonly categories = signal<ProductLookups['categories']>([]);
   readonly loading = signal(false);
   readonly failed = signal(false);
   readonly busy = signal(false);
@@ -70,9 +71,15 @@ export class ProductsListComponent {
   page = 1;
   pageSize = 10;
   readonly filters = inject(FormBuilder).nonNullable.group({ search: '', brandId: '', categoryId: '', status: 'active' });
+  readonly fetchBrands = (query: CatalogRequest) => this.service.brands(query).pipe(
+    map(response => ({
+      ...response,
+      data: query.page === 1 ? [{ id: '', value: 'Todas' }, ...response.data] : response.data,
+    })),
+  );
   readonly columns = [
     { key: 'name', label: 'Producto / variante', action: 'preview' }, { key: 'sku', label: 'SKU' },
-    { key: 'price', label: 'Precio de venta' }, { key: 'purchasePrice', label: 'Precio de compra' }, { key: 'models', label: 'Compatibilidad' }, { key: 'status', label: 'Estado' },
+    { key: 'price', label: 'Precio de venta' }, { key: 'purchasePrice', label: 'Precio de compra' }, { key: 'status', label: 'Estado' },
   ];
   readonly actions = computed(() => [
     { key: 'detail', label: 'Ver detalles' },
@@ -82,7 +89,6 @@ export class ProductsListComponent {
     const common = {
       productId: product.id,
       purchasePrice: this.money(product.purchasePrice ?? 0),
-      models: product.compatibleModels?.map(item => item.deviceModel.model).join(', ') || 'Sin compatibilidades',
       disableAction: this.busy(), editDisabled: this.busy(),
     };
     return [{ ...common, id: product.id, variationId: '', name: product.name, sku: '—', previewHidden: false,
@@ -100,12 +106,12 @@ export class ProductsListComponent {
   constructor() {
     toObservable(this.store.selectedStoreId).pipe(
       tap(() => {
-        this.storeChanged.next(); this.loadedLookups.clear(); this.currency.set(null);
-        this.lookupLoading.set({ brands: false, categories: false });
+        this.storeChanged.next(); this.categoriesLoaded = false; this.currency.set(null);
+        this.categoriesLoading.set(false);
         this.closeImage();
         this.page = 1; this.products.set([]); this.pending.set(null);
         this.filters.reset({ search: '', brandId: '', categoryId: '', status: 'active' }, { emitEvent: false });
-        this.lookups.set({ categories: [], brands: [], models: [] });
+        this.categories.set([]);
       }),
       switchMap(storeId => this.refresh.pipe(startWith(undefined), switchMap(() => {
         this.failed.set(false); this.total.set(0); this.totalPages.set(0);
@@ -133,14 +139,13 @@ export class ProductsListComponent {
     return formatProductMoney(value, this.currency());
   }
 
-  loadLookup(kind: 'brands' | 'categories') {
-    if (!this.store.selectedStoreId() || this.loadedLookups.has(kind) || this.lookupLoading()[kind]) return;
-    this.lookupLoading.update(value => ({ ...value, [kind]: true }));
-    const request = kind === 'brands' ? this.service.brands() : this.service.categories();
-    request.pipe(takeUntil(this.storeChanged), takeUntilDestroyed(this.destroyRef),
-      finalize(() => this.lookupLoading.update(value => ({ ...value, [kind]: false }))),
+  loadCategories() {
+    if (!this.store.selectedStoreId() || this.categoriesLoaded || this.categoriesLoading()) return;
+    this.categoriesLoading.set(true);
+    this.service.categories().pipe(takeUntil(this.storeChanged), takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.categoriesLoading.set(false)),
     ).subscribe({
-      next: items => { this.loadedLookups.add(kind); this.lookups.update(value => ({ ...value, [kind]: items })); },
+      next: items => { this.categoriesLoaded = true; this.categories.set(items); },
       error: () => this.toast.show('No se pudieron cargar las opciones. Vuelve a abrir el selector.', 'error'),
     });
   }

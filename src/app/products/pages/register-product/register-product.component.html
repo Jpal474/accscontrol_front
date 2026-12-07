@@ -54,14 +54,11 @@
               }
             </div>
             <div class="catalog-field">
-              <label for="product-brand">Marca del producto</label>
+              <label id="product-brand-label">Marca del producto</label>
               <div class="catalog-control">
-                <select id="product-brand" formControlName="brandId">
-                  <option value="">Selecciona una marca</option>
-                  @for (brand of lookups().brands; track brand.id) {
-                    <option [value]="brand.id">{{ brand.name }}</option>
-                  }
-                </select>
+                <app-catalog-select formControlName="brandId" labelledBy="product-brand-label"
+                  placeholder="Selecciona una marca" [fetchFn]="fetchProductBrands" [lazy]="true" [refreshOnOpen]="true"
+                  [initialOption]="catalogOption(lookups().brands, form.controls.brandId.value)" />
                 <ng-container *ngTemplateOutlet="catalogToggle; context: { kind: 'brands' }" />
               </div>
               @if (isCatalogOpen('brands')) {
@@ -74,15 +71,15 @@
             </label>
             @if (form.controls.isCellphone.value) {
               <div class="catalog-field">
-                <label for="product-model"><span>Modelo del celular <span class="app-required-mark" aria-hidden="true">*</span></span></label>
+                <label id="product-model-label"><span>Modelo del celular <span class="app-required-mark" aria-hidden="true">*</span></span></label>
                 <div class="catalog-control">
-                  <select id="product-model" formControlName="modelId" required
+                  <app-catalog-select formControlName="modelId" labelledBy="product-model-label"
+                    [fetchFn]="fetchCellphoneModels" [lazy]="true" [refreshOnOpen]="true"
+                    [parentId]="form.controls.brandId.value" [parentRequired]="true"
+                    [initialOption]="catalogOption(cellphoneModelOptions, form.controls.modelId.value)"
+                    [placeholder]="form.controls.brandId.value ? 'Selecciona un modelo' : 'Selecciona primero una marca'"
                     [attr.aria-invalid]="form.controls.modelId.touched && form.controls.modelId.invalid">
-                    <option value="">{{ form.controls.brandId.value ? 'Selecciona un modelo' : 'Selecciona primero una marca' }}</option>
-                    @for (model of cellphoneModels; track model.id) {
-                      <option [value]="model.id">{{ model.name }}{{ model.active ? '' : ' (inactivo)' }}</option>
-                    }
-                  </select>
+                  </app-catalog-select>
                   @if (form.controls.brandId.value) {
                     <ng-container *ngTemplateOutlet="catalogToggle; context: { kind: 'models', cellphone: true }" />
                   }
@@ -232,13 +229,20 @@
           >
             <label for="model-search">Teléfonos compatibles</label>
             <div class="model-control" [class.is-open]="modelsOpen()">
-              @for (model of selectedModelRecords(); track model.id) {
-                <span class="model-chip">
-                  <span>{{ model.brandName }} {{ model.name }}</span>
-                  <button type="button" (click)="removeModel(model.id)">
-                    ×
-                  </button>
-                </span>
+              @if (selectedModelRecords(); as models) {
+                @if (models.length) {
+                  <div class="selected-models" role="group" aria-label="Modelos seleccionados">
+                    @for (model of models; track model.id) {
+                      <span class="model-chip">
+                        <span>{{ model.brandName }} {{ model.name }}</span>
+                        <button type="button" (click)="removeModel(model.id)"
+                          [attr.aria-label]="'Quitar ' + model.brandName + ' ' + model.name">
+                          ×
+                        </button>
+                      </span>
+                    }
+                  </div>
+                }
               }
               <input appInput
                 id="model-search"
@@ -366,14 +370,10 @@
       <small class="form-error">Ingresa un nombre que no esté vacío.</small>
     }
     @if (target.kind === 'models' && !target.cellphone) {
-      <label>Marca
-        <select formControlName="brandId" required (keydown.enter)="$event.preventDefault()">
-          <option value="">Selecciona una marca</option>
-          @for (brand of lookups().brands; track brand.id) {
-            @if (brand.isActive) { <option [value]="brand.id">{{ brand.name }}</option> }
-          }
-        </select>
-      </label>
+      <label id="inline-model-brand-label">Marca</label>
+      <app-catalog-select formControlName="brandId" labelledBy="inline-model-brand-label"
+        placeholder="Selecciona una marca" [fetchFn]="fetchActiveBrands" [lazy]="true" [refreshOnOpen]="true"
+        [initialOption]="catalogOption(lookups().brands, catalogForm.controls.brandId.value)" />
       @if (catalogForm.controls.brandId.touched && !catalogForm.controls.brandId.value) {
         <small class="form-error">Selecciona una marca.</small>
       }

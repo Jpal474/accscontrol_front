@@ -24,7 +24,7 @@ describe('ProductsListComponent', () => {
   async function create(canManage = true) {
     service = jasmine.createSpyObj('ProductsService', ['list', 'lookups', 'update', 'toggleVariation', 'currency', 'brands', 'categories']);
     service.currency.and.returnValue(of({ success: true, timestamp: '', data: { id: 'currency', code: 'MXN', description: 'Peso mexicano' } }));
-    service.brands.and.returnValue(of([{ id: 'brand', name: 'Marca', isActive: true }]));
+    service.brands.and.returnValue(of({ success: true, timestamp: '', data: [{ id: 'brand', value: 'Marca' }] }));
     service.categories.and.returnValue(of([]));
     service.list.and.returnValue(of({ success: true, timestamp: '', data: [product], meta: { total: 1, page: 1, pageSize: 10, totalPages: 1 } }));
     service.lookups.and.returnValue(of({ categories: [], brands: [], models: [] }));
@@ -85,10 +85,13 @@ describe('ProductsListComponent', () => {
   it('loads filter choices only on interaction and caches them for the current store', async () => {
     await create(); await fixture.whenStable(); fixture.detectChanges();
     expect(service.lookups).not.toHaveBeenCalled(); expect(service.brands).not.toHaveBeenCalled(); expect(service.categories).not.toHaveBeenCalled();
-    fixture.nativeElement.querySelector('select[formControlName="brandId"]').click();
-    component.loadLookup('brands');
+    const brandTrigger = () => fixture.nativeElement.querySelector('app-catalog-select[formControlName="brandId"] .select-trigger') as HTMLElement;
+    brandTrigger().click();
+    brandTrigger().click();
+    brandTrigger().click();
     expect(service.brands).toHaveBeenCalledTimes(1); expect(service.categories).not.toHaveBeenCalled();
-    store.setSelectedStore('other'); TestBed.flushEffects(); component.loadLookup('brands');
+    store.setSelectedStore('other'); TestBed.flushEffects(); fixture.detectChanges();
+    brandTrigger().click();
     expect(service.brands).toHaveBeenCalledTimes(2);
   });
   it('opens the real detail route for viewers', async () => {

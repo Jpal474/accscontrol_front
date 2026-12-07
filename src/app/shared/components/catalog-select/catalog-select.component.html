@@ -1,8 +1,9 @@
 <div class="custom-select-container">
   <!-- Botón / Caja disparadora -->
   <div class="select-trigger" [class.with-caption]="caption" (click)="toggleDropdown()"
-    role="button" tabindex="0" [attr.aria-expanded]="isOpen()"
-    (keydown.enter)="toggleDropdown()" (keydown.space)="$event.preventDefault(); toggleDropdown()">
+    role="button" [attr.tabindex]="canLoad ? 0 : -1" [attr.aria-expanded]="isOpen()"
+    [attr.aria-disabled]="canLoad ? null : true" [attr.aria-labelledby]="labelledBy"
+    (keydown.enter)="$event.preventDefault(); toggleDropdown()" (keydown.space)="$event.preventDefault(); toggleDropdown()">
     @if (leadingIcon) {
       <span class="leading-icon" aria-hidden="true">{{ leadingIcon }}</span>
     }
@@ -24,6 +25,7 @@
           placeholder="Buscar..."
           [value]="search()"
           (input)="onSearchInput($event)"
+          (keydown.enter)="$event.preventDefault()"
           autofocus
         />
       </div>
@@ -37,8 +39,12 @@
           @for (item of items(); track item.id) {
             <div
               class="option-item"
+              role="button"
+              tabindex="0"
               [class.selected]="item.id === selectedId()"
               (click)="selectItem(item)"
+              (keydown.enter)="$event.preventDefault(); selectItem(item)"
+              (keydown.space)="$event.preventDefault(); selectItem(item)"
             >
               {{ item.value }}
             </div>

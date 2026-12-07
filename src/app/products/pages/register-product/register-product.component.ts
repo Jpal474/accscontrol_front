@@ -1,4 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
+import { CatalogSelectComponent } from '../../../shared/components/catalog-select/catalog-select.component';
+import { CatalogRequest } from '../../../shared/interfaces/catalogs.interface';
+import { productCatalogOption, productCatalogOptions } from '../../utils/product-catalog-options';
 import { MoneyInputDirective } from '../../../shared/components/input/money-input.directive';
 import { InputComponent } from '../../../shared/components/input/input.component';
 import { Component, DestroyRef, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
@@ -26,7 +29,7 @@ const inlineCatalogLabels = { 'product-categories': 'Nueva categoría', brands: 
 const money = /^\d{1,8}(\.\d{1,2})?$/;
 @Component({
   selector: 'app-register-product', standalone: true,
-  imports: [MoneyInputDirective, NgTemplateOutlet, InputComponent, ReactiveFormsModule, RouterLink, PageHeaderComponent, SkeletonComponent],
+  imports: [CatalogSelectComponent, MoneyInputDirective, NgTemplateOutlet, InputComponent, ReactiveFormsModule, RouterLink, PageHeaderComponent, SkeletonComponent],
   templateUrl: './register-product.component.html', styleUrl: './register-product.component.scss',
 })
 export class RegisterProductComponent {
@@ -268,6 +271,16 @@ export class RegisterProductComponent {
     } finally {
       this.catalogBusy.set(false);
     }
+  }
+
+  readonly catalogOption = productCatalogOption;
+  readonly fetchProductBrands = (query: CatalogRequest) => productCatalogOptions(this.lookups().brands, query);
+  readonly fetchActiveBrands = (query: CatalogRequest) =>
+    productCatalogOptions(this.lookups().brands.filter(brand => brand.isActive), query);
+  readonly fetchCellphoneModels = (query: CatalogRequest) => productCatalogOptions(this.cellphoneModelOptions, query);
+
+  get cellphoneModelOptions() {
+    return this.cellphoneModels.map(model => ({ ...model, name: model.active ? model.name : `${model.name} (inactivo)` }));
   }
 
   get cellphoneModels() {

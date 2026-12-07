@@ -4,22 +4,19 @@
   <p class="card status" role="status">Selecciona una tienda para consultar sus compatibilidades.</p>
 } @else {
   <form class="card compatibility-filters" [formGroup]="filters" (ngSubmit)="search()">
-    <label>Marca del celular
-      <select formControlName="brand" (change)="changeBrand()">
-        <option value="">{{ modelsLoading() ? 'Cargando marcas…' : 'Selecciona una marca' }}</option>
-        @for (item of brands(); track item.id) {
-          <option [value]="item.id">{{ item.name }}</option>
-        }
-      </select>
-    </label>
-    <label>Modelo
-      <select formControlName="model" (change)="clearResults()" [attr.disabled]="brand() ? null : ''">
-        <option value="">Selecciona un modelo</option>
-        @for (model of modelOptions(); track model.id) {
-          <option [value]="model.id">{{ model.name }}</option>
-        }
-      </select>
-    </label>
+    <div>
+      <label id="compatibility-brand-label">Marca del celular</label>
+      <app-catalog-select formControlName="brand" labelledBy="compatibility-brand-label"
+        [fetchFn]="fetchBrands" [lazy]="true" [refreshOnOpen]="true"
+        [parentId]="modelsLoading() ? null : store.selectedStoreId()" [parentRequired]="true"
+        [placeholder]="modelsLoading() ? 'Cargando marcas…' : 'Selecciona una marca'" />
+    </div>
+    <div>
+      <label id="compatibility-model-label">Modelo</label>
+      <app-catalog-select formControlName="model" labelledBy="compatibility-model-label"
+        [fetchFn]="fetchModels" [lazy]="true" [parentId]="brand()" [parentRequired]="true"
+        [placeholder]="brand() ? 'Selecciona un modelo' : 'Selecciona primero una marca'" />
+    </div>
     <button type="submit" class="primary" [disabled]="!filters.controls.model.value || resultsLoading()">Buscar</button>
   </form>
 

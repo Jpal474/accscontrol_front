@@ -22,7 +22,6 @@ import {
 import { Observable, Subject, Subscription } from 'rxjs';
 import {
   debounceTime,
-  distinctUntilChanged,
   takeUntil,
   finalize,
 } from 'rxjs/operators';
@@ -57,6 +56,8 @@ export class CatalogSelectComponent
   /** Si es true, no carga nada hasta que exista parentId */
   @Input() parentRequired = false;
   @Input() lazy = false;
+  @Input() refreshOnOpen = false;
+  @Input() labelledBy?: string;
   @Input() initialOption?: CatalogApiResponse;
   @Input() caption?: string;
   @Input() leadingIcon?: string;
@@ -78,7 +79,7 @@ export class CatalogSelectComponent
   private currentPage = 1;
   private pageSize = 10;
   private totalPages = 1;
-  private searchSubject = new Subject<string>();
+  private searchSubject = new Subject<{ text: string; parentId?: string | null }>();
   private destroy$ = new Subject<void>();
 
   private onChange: (value: string) => void = () => {};
@@ -89,10 +90,10 @@ export class CatalogSelectComponent
 
   constructor() {
     this.searchSubject
-      .pipe(debounceTime(300), distinctUntilChanged(), takeUntil(this.destroy$))
-      .subscribe((queryText) => {
-        if (this.lazy && !this.isOpen()) return;
-        this.search.set(queryText);
+      .pipe(debounceTime(300), takeUntil(this.destroy$))
+      .subscribe(({ text, parentId }) => {
+        if (parentId !== this.parentId || (this.lazy && !this.isOpen()) || text === this.search()) return;
+        this.search.set(text);
         this.currentPage = 1;
         this.loadData(true);
       });
@@ -144,14 +145,15 @@ export class CatalogSelectComponent
     if (!this.canLoad) return;
 
     this.isOpen.update((v) => !v);
-    if (this.isOpen() && this.items().length === 0 && !this.loading()) {
+    if (this.isOpen() && (this.refreshOnOpen || this.items().length === 0) && !this.loading()) {
+      this.currentPage = 1;
       this.loadData(true);
     }
   }
 
   public onSearchInput(event: Event) {
     const val = (event.target as HTMLInputElement).value;
-    this.searchSubject.next(val);
+    this.searchSubject.next({ text: val, parentId: this.parentId });
   }
 
   public selectItem(item: CatalogApiResponse) {

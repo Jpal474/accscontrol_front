@@ -34,17 +34,12 @@
         </label>
 
         @if (kind() === "deviceModels") {
-          <label>
-            Marca del teléfono
-            <select formControlName="brandId" aria-label="Marca del teléfono">
-              <option value="">Seleccionar marca</option>
-              @for (brand of data()?.deviceBrands; track brand.id) {
-                <option [value]="brand.id" [disabled]="!brand.active">
-                  {{ brand.name }}
-                </option>
-              }
-            </select>
-          </label>
+          <div>
+            <label id="device-brand-label">Marca del teléfono</label>
+            <app-catalog-select formControlName="brandId" labelledBy="device-brand-label"
+              placeholder="Seleccionar marca" [fetchFn]="fetchDeviceBrands" [lazy]="true" [refreshOnOpen]="true"
+              [initialOption]="catalogOption(data().deviceBrands, form.controls.brandId.value)" />
+          </div>
         }
 
         <label class="checkbox">

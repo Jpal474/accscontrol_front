@@ -109,8 +109,10 @@ describe('RegisterProductComponent', () => {
     expect(fixture.nativeElement.querySelector('[formControlName="modelId"]')).toBeNull();
     component.form.controls.isCellphone.setValue(true);
     fixture.detectChanges();
-    const selector = fixture.nativeElement.querySelector('[formControlName="modelId"]') as HTMLSelectElement;
-    expect(Array.from(selector.options, option => option.value)).toEqual(['', 'model']);
+    const selector = fixture.nativeElement.querySelector('app-catalog-select[formControlName="modelId"]') as HTMLElement;
+    selector.querySelector<HTMLElement>('.select-trigger')?.click();
+    fixture.detectChanges();
+    expect(Array.from(selector.querySelectorAll('.option-item'), option => option.textContent?.trim())).toEqual(['Phone']);
     await component.save();
     expect(service.create).not.toHaveBeenCalled();
     component.form.controls.modelId.setValue('model');
@@ -119,6 +121,22 @@ describe('RegisterProductComponent', () => {
     component.form.controls.modelId.setValue('other-model');
     await component.save();
     expect(service.create).toHaveBeenCalledWith(jasmine.objectContaining({ isCellphone: true, modelId: 'other-model' }));
+  });
+
+  it('saves without a model after unchecking the cellphone option', async () => {
+    await create();
+    completeForm();
+    const checkbox = fixture.nativeElement.querySelector('[formControlName="isCellphone"]') as HTMLInputElement;
+    checkbox.click();
+    fixture.detectChanges();
+    expect(component.form.controls.modelId.hasError('required')).toBeTrue();
+
+    checkbox.click();
+    fixture.detectChanges();
+    expect(component.form.controls.modelId.valid).toBeTrue();
+    await component.save();
+    expect(service.create).toHaveBeenCalledWith(jasmine.objectContaining({ isCellphone: false }));
+    expect(service.create.calls.mostRecent().args[0].modelId).toBeUndefined();
   });
 
   it('rejects unsupported and oversized images', async () => {

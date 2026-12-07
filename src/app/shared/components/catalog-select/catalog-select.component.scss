@@ -9,6 +9,10 @@
   width: 100%;
 }
 
+:host(.ng-invalid.ng-touched) .select-trigger {
+  border-color: var(--danger, #b42318);
+}
+
 .select-trigger {
   display: flex;
   justify-content: space-between;

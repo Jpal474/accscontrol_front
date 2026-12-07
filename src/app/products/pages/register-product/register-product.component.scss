@@ -153,6 +153,16 @@ summary {
   box-shadow: none;
   background: transparent;
 }
+.selected-models {
+  flex: 0 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 0.5rem;
+  max-height: min(38vh, 9rem);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
 .model-chip {
   display: inline-flex;
   align-items: center;
@@ -243,7 +253,8 @@ summary {
   gap: 0.5rem;
 }
 
-.catalog-control > select {
+.catalog-control > select,
+.catalog-control > app-catalog-select {
   flex: 1 1 auto;
   min-width: 0;
 }

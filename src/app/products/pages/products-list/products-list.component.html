@@ -9,11 +9,13 @@
   } @else {
     <form class="catalog-filters" [formGroup]="filters" (ngSubmit)="load()">
       <label>Buscar producto<input appInput formControlName="search" maxlength="50" placeholder="Nombre, descripción o SKU" /></label>
-      <label>Marca<select formControlName="brandId" (pointerdown)="loadLookup('brands')" (click)="loadLookup('brands')" (keydown.enter)="loadLookup('brands')" (keydown.space)="loadLookup('brands')" (keydown.arrowdown)="loadLookup('brands')"><option value="">{{ lookupLoading().brands ? 'Cargando…' : 'Todas' }}</option>
-        @for (brand of lookups().brands; track brand.id) { <option [value]="brand.id">{{ brand.name }}</option> }
-      </select></label>
-      <label>Categoría<select formControlName="categoryId" (pointerdown)="loadLookup('categories')" (click)="loadLookup('categories')" (keydown.enter)="loadLookup('categories')" (keydown.space)="loadLookup('categories')" (keydown.arrowdown)="loadLookup('categories')"><option value="">{{ lookupLoading().categories ? 'Cargando…' : 'Todas' }}</option>
-        @for (category of lookups().categories; track category.id) { <option [value]="category.id">{{ category.name }}</option> }
+      <div>
+        <label id="product-filter-brand-label">Marca</label>
+        <app-catalog-select formControlName="brandId" labelledBy="product-filter-brand-label"
+          placeholder="Todas" [fetchFn]="fetchBrands" [lazy]="true" [parentId]="store.selectedStoreId()" />
+      </div>
+      <label>Categoría<select formControlName="categoryId" (pointerdown)="loadCategories()" (click)="loadCategories()" (keydown.enter)="loadCategories()" (keydown.space)="loadCategories()" (keydown.arrowdown)="loadCategories()"><option value="">{{ categoriesLoading() ? 'Cargando…' : 'Todas' }}</option>
+        @for (category of categories(); track category.id) { <option [value]="category.id">{{ category.name }}</option> }
       </select></label>
       <label>Estado<select formControlName="status"><option value="active">Activos</option><option value="inactive">Inactivos</option><option value="all">Todos</option></select></label>
       <button type="submit" class="primary" [disabled]="loading() || busy()">Buscar</button>

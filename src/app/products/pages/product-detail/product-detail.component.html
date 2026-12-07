@@ -117,7 +117,7 @@
         </div>
         <div class="tab-panel" id="panel-compatibility" role="tabpanel" aria-labelledby="tab-compatibility" [hidden]="activeTab() !== 'compatibility'" tabindex="0">
           <div class="panel-heading"><h2>Modelos compatibles</h2><p>Modelos asociados a este producto.</p></div>
-          <ul class="compatibility-list">
+          <ul class="compatibility-list" aria-label="Modelos compatibles" [attr.tabindex]="product.compatibleModels?.length ? 0 : null">
             @for (item of product.compatibleModels || []; track item.id) { <li><span class="model-icon" aria-hidden="true">▯</span><span>{{ item.deviceModel.model }}</span>@if (!item.deviceModel.isActive) { <span class="inactive-model">Inactivo</span> }</li> }
             @empty { <li class="empty-copy">Este producto no tiene modelos compatibles asignados.</li> }
           </ul>

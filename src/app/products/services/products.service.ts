@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { expand, forkJoin, map, EMPTY, reduce } from 'rxjs';
 import { environment } from '../../../environments/environment.development';
 import { ApiStandardResponse } from '../../shared/interfaces/api-response.interface';
+import { CatalogRequest } from '../../shared/interfaces/catalogs.interface';
 import { Product, ProductLookup, ProductModel, ProductQuery, SaveProduct, SaveProductVariation } from '../interfaces/product.interface';
 import { CompatibilityModel, CompatibilityResults, StoreCurrency } from '../interfaces/product.interface';
 
@@ -42,7 +43,14 @@ export class ProductsService {
     return this.http.get<ApiStandardResponse<CompatibilityResults>>(`${this.base}/compatibilities/models/${modelId}`);
   }
 
-  brands() { return this.allPages<ProductLookup>('brands'); }
+  brands({ page, pageSize, search }: CatalogRequest) {
+    return this.http.get<ApiStandardResponse<ProductLookup[]>>(`${this.api}brands`, {
+      params: { page, pageSize, ...(search ? { search } : {}) },
+    }).pipe(map(response => ({
+      ...response,
+      data: response.data.map(brand => ({ id: brand.id, value: brand.name })),
+    })));
+  }
   categories() { return this.allPages<ProductLookup>('product-categories'); }
 
   create(body: SaveProduct, image?: File) {
