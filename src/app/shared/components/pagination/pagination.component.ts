@@ -6,13 +6,15 @@ import { Component, computed, input, output } from '@angular/core';
   template: `
     <nav [attr.aria-label]="label()">
       <div class="page-summary">
-        <label>Por página
-          <select [value]="pageSize()" [disabled]="disabled()" (change)="changeSize($event)">
-            @for (size of sizes; track size) {
-              <option [value]="size" [selected]="size === pageSize()">{{ size }}</option>
-            }
-          </select>
-        </label>
+        @if (showPageSize()) {
+          <label>Por página
+            <select [value]="pageSize()" [disabled]="disabled()" (change)="changeSize($event)">
+              @for (size of sizes; track size) {
+                <option [value]="size" [selected]="size === pageSize()">{{ size }}</option>
+              }
+            </select>
+          </label>
+        }
         @if (total() !== null) {
           <span class="total" aria-live="polite">Mostrando {{ visibleRecords() }} de {{ total() }} Registros</span>
         }
@@ -73,7 +75,8 @@ export class PaginationComponent {
   readonly page = input.required<number>();
   readonly totalPages = input.required<number>();
   readonly total = input<number | null>(null);
-  readonly pageSize = input.required<number>();
+  readonly pageSize = input(10);
+  readonly showPageSize = input(true);
   readonly disabled = input(false);
   readonly pageChange = output<number>();
   readonly pageSizeChange = output<number>();

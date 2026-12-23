@@ -15,53 +15,121 @@
       </div>
     </section>
   } @else {
-    <div class="pos-grid">
+    <div class="pos-grid" [class.compatibility-mode]="searchMode() === 'accessories'">
       <section class="panel products">
         <h2>Productos</h2>
-        <form (ngSubmit)="search()">
-          <label for="pos-scanner">SKU o nombre del producto</label>
-          <div class="search-row">
-            <input appInput #scanner id="pos-scanner" name="search" [(ngModel)]="searchText" autocomplete="off"
-              maxlength="50" [disabled]="busy()" [attr.aria-describedby]="searchError() ? 'pos-search-error' : null" autofocus />
-            <button type="submit" [disabled]="busy()">Buscar</button>
-          </div>
-        </form>
+        <div class="pos-search-modes" role="group" aria-label="Modo de búsqueda">
+          <button type="button" [attr.aria-pressed]="searchMode() === 'standard'" [disabled]="busy()"
+            (click)="chooseSearchMode('standard')">SKU o nombre</button>
+          <button type="button" [attr.aria-pressed]="searchMode() === 'accessories'" [disabled]="busy()"
+            (click)="chooseSearchMode('accessories')">Accesorios por celular</button>
+        </div>
+        @if (searchMode() === 'standard') {
+          <form (ngSubmit)="search()">
+            <label for="pos-scanner">SKU o nombre del producto</label>
+            <div class="search-row">
+              <input appInput #scanner id="pos-scanner" name="search" [(ngModel)]="searchText" autocomplete="off"
+                maxlength="50" [disabled]="busy()" [attr.aria-describedby]="searchError() ? 'pos-search-error' : null" autofocus />
+              <button type="submit" [disabled]="busy()">Buscar</button>
+            </div>
+          </form>
+        } @else {
+          @if (catalogsLoading()) {
+            <p role="status">Cargando categorías y modelos…</p>
+          } @else if (catalogsFailed()) {
+            <p class="error" role="alert">No se pudieron cargar las categorías y los modelos.</p>
+            <button type="button" (click)="loadAccessoryCatalogs()">Reintentar</button>
+          } @else {
+            <form class="accessory-filters" (ngSubmit)="search()" [attr.inert]="busy() ? '' : null">
+              <div class="category-field">
+                <label id="pos-category-label">Categorías</label>
+                <app-catalog-select [fetchFn]="fetchCategories" [lazy]="true" [refreshOnOpen]="true"
+                  [disabledIds]="selectedCategoryIds()" labelledBy="pos-category-label"
+                  [placeholder]="selectedCategoryIds().length ? 'Agregar categoría' : 'Selecciona una o más categorías'" [ngModel]="null"
+                  [ngModelOptions]="{ standalone: true }" #categoryPicker="ngModel"
+                  (ngModelChange)="addCategory($event); $event && categoryPicker.reset()" />
+                @if (selectedCategories().length) {
+                  <div class="category-chips" role="group" aria-label="Categorías seleccionadas">
+                    @for (category of selectedCategories(); track category.id) {
+                      <span class="category-chip">
+                        {{ category.name }}
+                        <button type="button" (click)="removeCategory(category.id)" [attr.aria-label]="'Quitar ' + category.name">×</button>
+                      </span>
+                    }
+                  </div>
+                }
+              </div>
+              <div class="device-filters">
+                <div>
+                  <label id="pos-brand-label">Marca del celular</label>
+                  <app-catalog-select [fetchFn]="fetchBrands" [lazy]="true" [refreshOnOpen]="true"
+                    labelledBy="pos-brand-label" placeholder="Selecciona una marca" name="phoneBrand"
+                    [initialOption]="catalogOption(brands(), selectedBrandId())"
+                    [ngModel]="selectedBrandId()" (ngModelChange)="chooseBrand($event)" />
+                </div>
+                <div>
+                  <label id="pos-model-label">Modelo</label>
+                  <app-catalog-select [fetchFn]="fetchModels" [lazy]="true" [refreshOnOpen]="true"
+                    [parentId]="selectedBrandId()" [parentRequired]="true" labelledBy="pos-model-label"
+                    [placeholder]="selectedBrandId() ? 'Selecciona un modelo' : 'Selecciona primero una marca'" name="phoneModel"
+                    [initialOption]="catalogOption(models(), selectedModelId())"
+                    [ngModel]="selectedModelId()" (ngModelChange)="chooseModel($event)" />
+                </div>
+              </div>
+              <button class="primary accessory-search-button" type="submit" [disabled]="!canSearchAccessories() || loading() || busy()">Buscar compatibles</button>
+            </form>
+          }
+        }
         @if (searchError()) { <p id="pos-search-error" class="error" role="alert">{{ searchError() }}</p> }
         @if (loading()) {
           <p role="status">Buscando…</p>
-        } @else if (!searchError()) {
-          <div class="product-grid">
+        } @else if (!searchError() && (searchMode() === 'standard' || resultModel())) {
+          @if (resultModel()) {
+            <div class="compatibility-results-heading" aria-live="polite">
+              <h3>Compatibles con {{ resultModel() }}</h3>
+              <span>{{ resultTotal() }} {{ resultTotal() === 1 ? 'variante' : 'variantes' }}</span>
+            </div>
+          }
+          <div class="product-grid" [class.accessory-results]="searchMode() === 'accessories'">
             @for (p of results(); track p.productVariationId) {
               <article>
-                <strong>{{ p.productName }}</strong>
-                <small>{{ p.sku }} @if (p.color) { · {{ p.color }} }</small>
-                <p>{{ money(p.price) }}</p>
-                <small>{{ p.existence }} disponibles</small>
-                @if (p.trackSerialNumbers) {
-                  <small>El origen se toma del número de serie.</small>
-                } @else if (locations(p).length > 1) {
-                  <label>Tomar de
-                    <select [ngModel]="origin(p)?.id ?? ''" (ngModelChange)="chooseOrigin(p, $event)"
-                      [attr.aria-label]="'Ubicación de origen para ' + p.sku" [disabled]="busy()">
-                      <option value="">Selecciona una ubicación</option>
-                      @for (location of locations(p); track location.id) {
-                        <option [value]="location.id">{{ location.categoryName ? location.categoryName + ' · ' : '' }}{{ location.code }} · {{ location.existence }} disp.</option>
-                      }
-                    </select>
-                  </label>
-                } @else {
-                  @if (origin(p); as location) {
-                    <small>Origen: {{ location.categoryName ? location.categoryName + ' · ' : '' }}{{ location.code }} · {{ location.existence }} disp.</small>
+                <div class="product-info">
+                  <strong>{{ p.productName }}</strong>
+                  <small>{{ p.sku }} @if (p.color) { · {{ p.color }} } @if (p.size) { · {{ p.size }} }</small>
+                  @if (p.material) { <small>{{ p.material }}</small> }
+                  @if (resultModel()) { <small class="compatibility-confirmed">✓ Compatible con {{ resultModel() }}</small> }
+                </div>
+                <div class="product-stock">
+                  <p class="product-price">{{ money(p.price) }}</p>
+                  <small>{{ p.existence }} disponibles</small>
+                  @if (p.trackSerialNumbers) {
+                    <small>El origen se toma del número de serie.</small>
+                  } @else if (locations(p).length > 1) {
+                    <label>Tomar de
+                      <select [ngModel]="origin(p)?.id ?? ''" (ngModelChange)="chooseOrigin(p, $event)"
+                        [attr.aria-label]="'Ubicación de origen para ' + p.sku" [disabled]="busy()">
+                        <option value="">Selecciona una ubicación</option>
+                        @for (location of locations(p); track location.id) {
+                          <option [value]="location.id">{{ location.categoryName ? location.categoryName + ' · ' : '' }}{{ location.code }} · {{ location.existence }} disp.</option>
+                        }
+                      </select>
+                    </label>
+                  } @else {
+                    @if (origin(p); as location) {
+                      <small>Origen: {{ location.categoryName ? location.categoryName + ' · ' : '' }}{{ location.code }} · {{ location.existence }} disp.</small>
+                    }
                   }
-                }
-                <button type="button" [disabled]="busy() || p.existence < 1 || (!p.trackSerialNumbers && !origin(p))" (click)="add(p)"
+                </div>
+                <button class="add-product" type="button" [disabled]="busy() || p.existence < 1 || (!p.trackSerialNumbers && !origin(p))" (click)="add(p)"
                   [attr.aria-label]="'Agregar ' + p.sku">Agregar</button>
               </article>
             } @empty { <p>Sin productos para esta búsqueda.</p> }
           </div>
         }
-        <app-pagination label="Paginación de resultados" [page]="page()" [totalPages]="pages()"
-    [pageSize]="pageSize" [disabled]="busy() || loading()" (pageChange)="search($event)" (pageSizeChange)="changePageSize($event)" />
+        @if (searchMode() === 'standard' || resultModel()) {
+          <app-pagination label="Paginación de resultados" [page]="page()" [totalPages]="pages()"
+            [pageSize]="pageSize" [disabled]="busy() || loading()" (pageChange)="search($event)" (pageSizeChange)="changePageSize($event)" />
+        }
       </section>
 
       <section class="panel cart">
@@ -72,6 +140,9 @@
               <strong>{{ line.product.productName }}</strong>
               <small>{{ line.product.sku }} · {{ money(line.product.price) }} por pieza</small>
               @if (line.locationId) { <small>Origen: {{ originLabel(line) }}</small> }
+              @for (model of line.compatibleModels; track model) {
+                <small class="compatibility-confirmed">✓ Compatible con {{ model }}</small>
+              }
             </div>
             <label>Cantidad
               <input appInput type="number" min="1" [max]="available(line)" step="1" [ngModel]="line.quantity"
@@ -82,11 +153,23 @@
             <button type="button" [disabled]="busy()" (click)="remove(line.id)"
               [attr.aria-label]="'Quitar ' + line.product.sku">Quitar</button>
             @if (line.product.trackSerialNumbers) {
-              <label class="line-extra">Números de serie
-                <textarea rows="2" [ngModel]="line.serialText" [disabled]="busy()" placeholder="Uno por línea"
-                  [attr.aria-describedby]="lineErrors()[i] ? 'pos-line-error-' + i : null"
-                  (ngModelChange)="updateLine(line.id, { serialText: $event })"></textarea>
-              </label>
+              <div class="line-extra serial-selection">
+                <span [id]="'pos-serial-label-' + i">Números de serie ({{ line.serialNumbers.length }} de {{ line.quantity ?? 0 }})</span>
+                @if (!busy() && canSelectSerial(line)) {
+                  <app-catalog-select [fetchFn]="line.fetchSerials" [lazy]="true" [refreshOnOpen]="true"
+                    [labelledBy]="'pos-serial-label-' + i" [disabledIds]="line.serialNumbers"
+                    placeholder="Selecciona un número de serie" [ngModel]="null" #serialPicker="ngModel"
+                    (ngModelChange)="selectSerial(line.id, $event); $event && serialPicker.reset()" />
+                }
+                @if (line.serialNumbers.length) {
+                  <ul class="selected-serials">
+                    @for (serial of line.serialNumbers; track serial) {
+                      <li><span>{{ serial }}</span><button type="button" [disabled]="busy()"
+                        [attr.aria-label]="'Quitar serie ' + serial" (click)="removeSerial(line.id, serial)">Quitar</button></li>
+                    }
+                  </ul>
+                }
+              </div>
             }
             @if (lineErrors()[i]) { <small class="field-error line-extra" [id]="'pos-line-error-' + i">{{ lineErrors()[i] }}</small> }
           </article>

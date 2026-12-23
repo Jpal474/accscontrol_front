@@ -38,7 +38,7 @@ describe('InventoryService', () => {
     service.sales('V-10584', 2).subscribe();
     const req = http.expectOne(request => request.url === `${base}/sales/list`);
     expect(req.request.params.get('folio')).toBe('V-10584'); expect(req.request.params.has('search')).toBeFalse();
-    expect(req.request.params.get('page')).toBe('2'); expect(req.request.params.get('pageSize')).toBe('5');
+    expect(req.request.params.get('page')).toBe('2'); expect(req.request.params.get('pageSize')).toBe('10');
     req.flush({ data: [] });
   });
 

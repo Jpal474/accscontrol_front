@@ -13,6 +13,7 @@ export interface ProductModel {
 }
 
 export interface ProductVariation {
+  compatibleModels?: { id: string; deviceModelId: string; deviceModel: ProductModel }[];
   trackSerialNumbers?: boolean;
   id: string;
   productId: string;
@@ -43,10 +44,10 @@ export interface Product {
   brand?: ProductLookup;
   deviceModel?: ProductModel;
   variations: ProductVariation[];
-  compatibleModels?: { id: string; deviceModelId: string; deviceModel: ProductModel }[];
 }
 
 export interface SaveProductVariation {
+  deviceModelIds?: string[];
   trackSerialNumbers?: boolean;
   id?: string;
   sku: string;
@@ -102,6 +103,12 @@ export interface CompatibilityModel {
 
 export interface CompatibleAccessory {
   id: string;
+  productId: string;
+  sku: string;
+  color?: string;
+  material?: string;
+  capacity?: string;
+  ram?: string;
   name: string;
   image?: string;
   description?: string;
@@ -110,6 +117,21 @@ export interface CompatibleAccessory {
   stock: number;
   locations: string[];
   otherModels: CompatibilityModel[];
+}
+
+export interface CompatibilityEditorRow {
+  id: string;
+  productId: string;
+  name: string;
+  categoryId: string;
+  sku: string;
+  size?: string;
+  color?: string;
+  material?: string;
+  capacity?: string;
+  ram?: string;
+  isActive: boolean;
+  linked: boolean;
 }
 
 export interface CompatibilityResults {

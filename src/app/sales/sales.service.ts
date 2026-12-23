@@ -4,10 +4,15 @@ import { EMPTY, expand, forkJoin, map, reduce } from 'rxjs';
 import { environment } from '../../environments/environment.development';
 import { StockBalance } from '../storage/interfaces/inventory.interface';
 import { ApiStandardResponse } from '../shared/interfaces/api-response.interface';
+import { CatalogApiResponse, CatalogRequest } from '../shared/interfaces/catalogs.interface';
 
 export interface CheckoutProduct extends StockBalance {
   price: number | string;
+  size?: string | null;
+  material?: string | null;
 }
+
+export interface CheckoutCompatibility { deviceModelId: string; categoryIds: string[]; }
 
 export interface PaymentMethod { id: string; name: string; }
 export interface SaleItem {
@@ -103,10 +108,17 @@ export class SalesService {
     }));
   }
 
-  products(search: string, page: number, pageSize = 20) {
+  products(search: string, page: number, pageSize = 20, compatibility?: CheckoutCompatibility) {
     return this.http.get<ApiStandardResponse<CheckoutProduct[]>>(`${this.base}/checkout/products`, {
-      params: { ...(search ? { search } : {}), page, pageSize },
+      params: { ...(search ? { search } : {}), page, pageSize, ...(compatibility ?? {}) },
     });
+  }
+
+  serialNumbers(productVariationId: string, query: CatalogRequest) {
+    return this.http.get<ApiStandardResponse<CatalogApiResponse[]>>(
+      `${this.base}/checkout/products/${encodeURIComponent(productVariationId)}/serials`,
+      { params: { page: query.page ?? 1, pageSize: 10, ...(query.search ? { search: query.search } : {}) } },
+    );
   }
 
   paymentMethods() {

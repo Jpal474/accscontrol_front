@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
+import { provideRouter } from '@angular/router';
 import { InventoryComponent } from './inventory.component';
 import { InventoryService } from '../../services/inventory.service';
 import { AuthService } from '../../../auth/services/auth.service';
@@ -29,6 +30,7 @@ describe('InventoryComponent', () => {
     service.discount.and.returnValue(of(response({ processedItemsCount: 1 })));
     service.transfer.and.returnValue(of(response({ processedItemsCount: 1 })));
     await TestBed.configureTestingModule({ imports: [InventoryComponent], providers: [
+      provideRouter([]),
       { provide: InventoryService, useValue: service },
       { provide: AuthService, useValue: { hasPermission: (key: string) => key === 'view_inventory' || manage } },
       { provide: ToastService, useValue: { show: jasmine.createSpy() } },
@@ -46,6 +48,24 @@ describe('InventoryComponent', () => {
     expect(component.balances()[0].existence).toBe(2);
     expect(component.tabs.map(tab => tab.id)).toEqual(['balances', 'movements']);
     expect(fixture.nativeElement.textContent).not.toMatch(/Ubicaciones|Posición|Reservas|Conteos|Modo Cascar/);
+  });
+  it('links authorized sale references to their receipts and leaves other references as text', () => {
+    const movement = {
+      id: 'movement', type: MovementType.OUT, reason: MovementReason.SALE, quantity: 1,
+      previousExistence: 2, newExistence: 1, createdAt: '2026-12-22T10:00:00Z', saleId: 'sale',
+      productVariation: { id: 'variant', sku: 'PHONE', color: 'Negro', product: { id: 'product', name: 'Phone' } },
+    };
+    service.movements.and.returnValue(of(response([
+      { ...movement, receipt: { id: 'sale', folio: '8' } },
+      { ...movement, id: 'other-movement', saleId: 'other-sale' },
+    ])));
+    component.choose('movements');
+    fixture.detectChanges();
+    const links = fixture.nativeElement.querySelectorAll('.receipt-link') as NodeListOf<HTMLAnchorElement>;
+    expect(links.length).toBe(1);
+    expect(links[0].getAttribute('href')).toBe('/app/pos/sales/sale');
+    expect(links[0].textContent).toContain('V-8');
+    expect(fixture.nativeElement.querySelector('.sale-reference').textContent).toContain('other-sale');
   });
   it('sends one normalized serial per purchased physical unit without position fields', () => {
     item(); component.saveOperation();

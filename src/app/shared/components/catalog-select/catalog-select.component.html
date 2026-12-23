@@ -18,7 +18,7 @@
 
   <!-- Panel Desplegable -->
   @if (isOpen()) {
-    <div class="select-dropdown">
+    <div class="select-dropdown" [class.inline-dropdown]="inlineDropdown">
       <div class="search-box">
         <input appInput
           type="text"
@@ -40,7 +40,8 @@
             <div
               class="option-item"
               role="button"
-              tabindex="0"
+              [attr.tabindex]="disabledIds.includes(item.id) ? -1 : 0"
+              [attr.aria-disabled]="disabledIds.includes(item.id) ? true : null"
               [class.selected]="item.id === selectedId()"
               (click)="selectItem(item)"
               (keydown.enter)="$event.preventDefault(); selectItem(item)"

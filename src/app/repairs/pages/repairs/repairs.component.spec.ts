@@ -26,7 +26,10 @@ describe('RepairsComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(list).toHaveBeenCalledOnceWith(1, '', 'technician');
+    expect(list).toHaveBeenCalledOnceWith(1, '', 'technician', {
+      queue: undefined,
+      repairStateId: undefined,
+    }, 20);
     expect(fixture.nativeElement.querySelector('.editor-section')).toBeNull();
   });
 });

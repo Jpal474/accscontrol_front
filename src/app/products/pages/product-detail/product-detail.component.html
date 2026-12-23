@@ -89,7 +89,7 @@
         <div class="detail-tabs" role="tablist" aria-label="Secciones del producto" (keydown)="tabKeydown($event)">
           <button type="button" role="tab" id="tab-details" aria-controls="panel-details" [attr.aria-selected]="activeTab() === 'details'" [attr.tabindex]="activeTab() === 'details' ? 0 : -1" (click)="activeTab.set('details')">Características</button>
           <button type="button" role="tab" id="tab-variants" aria-controls="panel-variants" [attr.aria-selected]="activeTab() === 'variants'" [attr.tabindex]="activeTab() === 'variants' ? 0 : -1" (click)="activeTab.set('variants')">Variantes <span>{{ product.variations.length }}</span></button>
-          <button type="button" role="tab" id="tab-compatibility" aria-controls="panel-compatibility" [attr.aria-selected]="activeTab() === 'compatibility'" [attr.tabindex]="activeTab() === 'compatibility' ? 0 : -1" (click)="activeTab.set('compatibility')">Compatibilidad <span>{{ product.compatibleModels?.length || 0 }}</span></button>
+          <button type="button" role="tab" id="tab-compatibility" aria-controls="panel-compatibility" [attr.aria-selected]="activeTab() === 'compatibility'" [attr.tabindex]="activeTab() === 'compatibility' ? 0 : -1" (click)="activeTab.set('compatibility')">Compatibilidad <span>{{ selectedVariant()?.compatibleModels?.length || 0 }}</span></button>
         </div>
 
         <div class="tab-panel" id="panel-details" role="tabpanel" aria-labelledby="tab-details" [hidden]="activeTab() !== 'details'" tabindex="0">
@@ -116,10 +116,10 @@
           </div>
         </div>
         <div class="tab-panel" id="panel-compatibility" role="tabpanel" aria-labelledby="tab-compatibility" [hidden]="activeTab() !== 'compatibility'" tabindex="0">
-          <div class="panel-heading"><h2>Modelos compatibles</h2><p>Modelos asociados a este producto.</p></div>
-          <ul class="compatibility-list" aria-label="Modelos compatibles" [attr.tabindex]="product.compatibleModels?.length ? 0 : null">
-            @for (item of product.compatibleModels || []; track item.id) { <li><span class="model-icon" aria-hidden="true">▯</span><span>{{ item.deviceModel.model }}</span>@if (!item.deviceModel.isActive) { <span class="inactive-model">Inactivo</span> }</li> }
-            @empty { <li class="empty-copy">Este producto no tiene modelos compatibles asignados.</li> }
+          <div class="panel-heading"><h2>Modelos compatibles</h2><p>Modelos asociados a la variante seleccionada.</p></div>
+          <ul class="compatibility-list" aria-label="Modelos compatibles" [attr.tabindex]="selectedVariant()?.compatibleModels?.length ? 0 : null">
+            @for (item of selectedVariant()?.compatibleModels || []; track item.id) { <li><span class="model-icon" aria-hidden="true">▯</span><span>{{ item.deviceModel.brand?.name }} {{ item.deviceModel.model }}</span>@if (!item.deviceModel.isActive) { <span class="inactive-model">Inactivo</span> }</li> }
+            @empty { <li class="empty-copy">Esta variante no tiene modelos compatibles asignados.</li> }
           </ul>
         </div>
       </section>

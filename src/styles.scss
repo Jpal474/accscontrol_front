@@ -217,10 +217,12 @@ button.danger {
     display: block !important;
   }
   body:has(app-sale-detail .receipt) app-shell main {
+    min-height: 0 !important;
     padding: 0 !important;
   }
   body:has(app-sale-detail .receipt) app-shell .skip-link,
-  body:has(app-sale-detail .receipt) app-shell .overlay {
+  body:has(app-sale-detail .receipt) app-shell .overlay,
+  body:has(app-sale-detail .receipt) app-shell .workspace > footer {
     display: none !important;
   }
 }

@@ -79,6 +79,11 @@ export class SaleDetailComponent {
     return formatProductMoney(value, currency ? { id: '', code: currency, description: '' } : null);
   }
 
+  receiptNote(description?: string): string {
+    const note = description?.trim() ?? '';
+    return /^Sale made on \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(note) ? '' : note;
+  }
+
   print() { window.print(); }
 
   askToCancel() {

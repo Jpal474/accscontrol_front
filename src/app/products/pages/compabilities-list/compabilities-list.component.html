@@ -48,7 +48,7 @@
           <table [attr.aria-label]="category.name">
             <thead>
               <tr>
-                <th scope="col">Producto</th><th scope="col">Medidas</th><th scope="col">Precio</th>
+                <th scope="col">Producto / variante</th><th scope="col">Medidas</th><th scope="col">Precio</th>
                 <th scope="col">Existencias</th><th scope="col">Ubicación</th><th scope="col">Compatibilidad</th>
               </tr>
             </thead>
@@ -60,6 +60,7 @@
                       <img [src]="imageUrl(row.image) || 'assets/products/product-placeholder.svg'" alt="" loading="lazy" />
                       <div>
                         {{ row.name }}
+                        <small>{{ row.sku }} @if (row.color) { · {{ row.color }} } @if (row.material) { · {{ row.material }} } @if (row.capacity) { · {{ row.capacity }} } @if (row.ram) { · {{ row.ram }} }</small>
                         @if (row.description) { <small>{{ row.description }}</small> }
                       </div>
                     </div>

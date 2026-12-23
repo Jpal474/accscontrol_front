@@ -24,7 +24,7 @@
     @if (loading()) { <p role="status">Buscando ventas…</p> }
     @else if (failed()) { <p role="alert">No se pudieron cargar las ventas. <button type="button" (click)="load()">Reintentar</button></p> }
     @else if (!sales().length) { <p role="status">No hay ventas que coincidan con ese folio.</p> }
-    <footer><small>Escribe un folio o selecciona una venta de la lista.</small><app-pagination label="Ventas" [page]="page()" [totalPages]="totalPages()" [pageSize]="pageSize"
-      [disabled]="loading()" (pageChange)="load($event)" (pageSizeChange)="changePageSize($event)" /></footer>
+    <footer><small>Escribe un folio o selecciona una venta de la lista.</small><app-pagination label="Ventas" [page]="page()" [totalPages]="totalPages()" [showPageSize]="false"
+      [disabled]="loading()" (pageChange)="load($event)" /></footer>
   </section>
 }

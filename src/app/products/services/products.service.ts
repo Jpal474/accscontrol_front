@@ -5,7 +5,7 @@ import { environment } from '../../../environments/environment.development';
 import { ApiStandardResponse } from '../../shared/interfaces/api-response.interface';
 import { CatalogRequest } from '../../shared/interfaces/catalogs.interface';
 import { Product, ProductLookup, ProductModel, ProductQuery, SaveProduct, SaveProductVariation } from '../interfaces/product.interface';
-import { CompatibilityModel, CompatibilityResults, StoreCurrency } from '../interfaces/product.interface';
+import { CompatibilityEditorRow, CompatibilityModel, CompatibilityResults, StoreCurrency } from '../interfaces/product.interface';
 
 @Injectable({ providedIn: 'root' })
 export class ProductsService {
@@ -34,7 +34,7 @@ export class ProductsService {
   }
 
   compatibilityEditor(modelId: string) {
-    return this.http.get<ApiStandardResponse<{ id: string; name: string; categoryId: string; linked: boolean }[]>>(
+    return this.http.get<ApiStandardResponse<CompatibilityEditorRow[]>>(
       `${this.base}/compatibilities/models/${modelId}/editor`,
     );
   }
@@ -79,15 +79,15 @@ export class ProductsService {
     return this.http.patch<ApiStandardResponse<boolean>>(`${this.base}/${id}/variation/toggle`, {});
   }
 
-  addCompatibilities(productId: string, deviceModelIds: string[]) {
+  addCompatibilities(productVariationId: string, deviceModelIds: string[]) {
     return this.http.post<ApiStandardResponse<{ createdCount: number }>>(`${this.base}/compatibilities/create`, {
-      items: [{ productId, deviceModelIds }],
+      items: [{ productVariationId, deviceModelIds }],
     });
   }
 
-  removeCompatibilities(productId: string, deviceModelIds: string[]) {
+  removeCompatibilities(productVariationId: string, deviceModelIds: string[]) {
     return this.http.post<ApiStandardResponse<{ deletedCount: number }>>(`${this.base}/compabilities/delete`, {
-      items: [{ productId, deviceModelIds }],
+      items: [{ productVariationId, deviceModelIds }],
     });
   }
 

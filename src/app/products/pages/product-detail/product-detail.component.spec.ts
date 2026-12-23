@@ -49,12 +49,19 @@ describe('ProductDetailComponent', () => {
     component.load(); expect(component.failed()).toBeFalse(); expect(component.product()?.id).toBe('real-product');
   });
   it('updates the price and specifications when selecting another variant', () => {
-    component.product.set({ ...product, variations: [...product.variations, {
+    component.product.set({ ...product, variations: [{
+      ...product.variations[0],
+      compatibleModels: [{ id: 'link-a', deviceModelId: 'model-a', deviceModel: { id: 'model-a', model: 'Phone A', isActive: true } }],
+    }, {
       id: 'blue', productId: product.id, sku: 'SKU-BLUE', color: 'Azul', capacity: '128 GB', price: '49.00', isActive: true,
+      compatibleModels: [{ id: 'link-b', deviceModelId: 'model-b', deviceModel: { id: 'model-b', model: 'Phone B', isActive: true } }],
     }] });
     fixture.detectChanges();
     const choices = fixture.nativeElement.querySelectorAll('.variant-choice') as NodeListOf<HTMLButtonElement>;
+    expect(fixture.nativeElement.querySelector('#panel-compatibility').textContent).toContain('Phone A');
     choices[1].click(); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#panel-compatibility').textContent).toContain('Phone B');
+    expect(fixture.nativeElement.querySelector('#panel-compatibility').textContent).not.toContain('Phone A');
     expect(component.selectedVariant()?.sku).toBe('SKU-BLUE');
     expect(fixture.nativeElement.querySelector('.product-price').textContent).toContain('€49.00');
     expect(fixture.nativeElement.querySelector('#panel-details').textContent).toContain('128 GB');

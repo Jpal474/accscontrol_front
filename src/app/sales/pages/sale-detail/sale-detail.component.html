@@ -19,43 +19,96 @@
 } @else {
   @if (sale(); as s) {
     <div class="no-print actions">
-      <button type="button" (click)="print()">Imprimir comprobante</button>
+      <button class="primary print-button" type="button" (click)="print()">
+        <span class="icon" aria-hidden="true">print</span>
+        Imprimir comprobante
+      </button>
       @if (auth.hasPermission('cancel_sales') && s.status === 'COMPLETED') {
-        <button type="button" [disabled]="busy()" (click)="askToCancel()">Cancelar venta</button>
+        <button class="cancel-button" type="button" [disabled]="busy()" (click)="askToCancel()">Cancelar venta</button>
       }
     </div>
-    <article class="receipt">
-      <header>
-        <h2>{{ s.store?.name || 'Comprobante de venta' }}</h2>
-        <p>{{ s.date | date:'medium' }}</p>
-        <p>Atendió: {{ s.soldByUser?.name }} {{ s.soldByUser?.lastName }}</p>
-        <small>Folio V-{{ s.folio }}</small>
-        @if (s.status === 'CANCELLED') { <strong class="error">Venta cancelada</strong> }
+    <article class="receipt" [class.cancelled]="s.status === 'CANCELLED'" aria-label="Comprobante de venta">
+      <header class="receipt-header">
+        <div class="receipt-identity">
+          <p class="receipt-type">Comprobante de venta</p>
+          <h2>{{ s.store?.name || 'Tienda' }}</h2>
+        </div>
+        <div class="receipt-reference">
+          <span class="receipt-folio">Folio V-{{ s.folio }}</span>
+          <span class="receipt-status" [class.status-cancelled]="s.status === 'CANCELLED'">
+            <span class="status-dot" aria-hidden="true"></span>
+            {{ s.status === 'CANCELLED' ? 'Venta cancelada' : 'Venta completada' }}
+          </span>
+        </div>
       </header>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Producto</th><th>Piezas</th><th>Precio</th><th>Total</th></tr></thead>
-          <tbody>
-            @for (i of s.saleItems || []; track i.id) {
-              <tr>
-                <td>
-                  {{ i.productVariation?.product?.name || 'Producto' }}
-                  <small>{{ i.productVariation?.sku }}</small>
-                  @if (i.serialNumbers?.length) { <small>Serie: {{ i.serialNumbers?.join(', ') }}</small> }
-                </td>
-                <td>{{ i.quantity }}</td>
-                <td>{{ money(i.unitPrice, s) }}</td>
-                <td>{{ money(+i.unitPrice * i.quantity, s) }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
+
+      <div class="receipt-body">
+        <dl class="receipt-meta">
+          <div>
+            <dt>Fecha y hora</dt>
+            <dd>{{ s.date | date:'dd/MM/yyyy · HH:mm' }}</dd>
+          </div>
+          <div>
+            <dt>Atendió</dt>
+            <dd>{{ s.soldByUser ? (s.soldByUser.name + ' ' + s.soldByUser.lastName) : '—' }}</dd>
+          </div>
+          <div>
+            <dt>Método de pago</dt>
+            <dd>{{ s.paymentMethod?.name || '—' }}</dd>
+          </div>
+        </dl>
+
+        <section class="receipt-items" aria-label="Detalle de productos">
+          <h3>Detalle de compra</h3>
+          <div class="table-wrap">
+            <table class="receipt-table">
+              <thead><tr><th scope="col">Producto</th><th scope="col">Piezas</th><th scope="col">Precio unitario</th><th scope="col">Importe</th></tr></thead>
+              <tbody>
+                @for (i of s.saleItems || []; track i.id) {
+                  <tr>
+                    <td class="item-product">
+                      <strong>{{ i.productVariation?.product?.name || 'Producto' }}</strong>
+                      @if (i.productVariation?.sku) { <small class="item-sku">{{ i.productVariation?.sku }}</small> }
+                      @if (i.serialNumbers?.length) {
+                        <div class="item-serials">
+                          <span>Números de serie</span>
+                          <ul>
+                            @for (serial of i.serialNumbers; track $index) { <li>{{ serial }}</li> }
+                          </ul>
+                        </div>
+                      }
+                    </td>
+                    <td class="item-quantity" data-label="Piezas">{{ i.quantity }}</td>
+                    <td class="item-price" data-label="Precio unitario">{{ money(i.unitPrice, s) }}</td>
+                    <td class="item-total" data-label="Importe">{{ money(+i.unitPrice * i.quantity, s) }}</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="4">Sin productos registrados.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="receipt-summary">
+          @if (receiptNote(s.description); as note) {
+            <section class="receipt-notes">
+              <h3>Nota de venta</h3>
+              <p>{{ note }}</p>
+            </section>
+          }
+          <dl class="receipt-total">
+            <div class="grand">
+              <dt>{{ s.status === 'CANCELLED' ? 'Total de la venta' : 'Total pagado' }}</dt>
+              <dd>{{ money(s.total, s) }}</dd>
+            </div>
+          </dl>
+        </div>
       </div>
-      <dl><div class="grand"><dt>Total</dt><dd>{{ money(s.total, s) }}</dd></div></dl>
-      <h3>Método de pago</h3>
-      <p>{{ s.paymentMethod?.name || '—' }}</p>
-      @if (s.description) { <p>{{ s.description }}</p> }
-      <p class="note">Comprobante comercial. No es CFDI.</p>
+
+      <footer class="receipt-footer">
+        <p>Comprobante comercial. No es CFDI.</p>
+      </footer>
     </article>
   } @else {
     <section class="panel no-print table-wrap">

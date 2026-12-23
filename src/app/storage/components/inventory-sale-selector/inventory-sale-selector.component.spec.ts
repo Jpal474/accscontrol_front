@@ -4,7 +4,7 @@ import { InventorySaleSelectorComponent } from './inventory-sale-selector.compon
 import { InventoryService } from '../../services/inventory.service';
 import { SelectedStoreService } from '../../../shared/services/selected-store.service';
 const sale = { id: 'sale', folio: 'V-10584', date: '2026-11-17T12:00:00Z', total: '1349.00', currency: 'MXN', itemCount: 2, products: ['Mouse', 'Teclado'] };
-const response = (data = [sale], page = 1) => ({ success: true, timestamp: '', data, meta: { total: 6, totalPages: 2, page, pageSize: 5 } });
+const response = (data = [sale], page = 1) => ({ success: true, timestamp: '', data, meta: { total: 11, totalPages: 2, page, pageSize: 10 } });
 describe('InventorySaleSelectorComponent', () => {
   let fixture: ComponentFixture<InventorySaleSelectorComponent>;
   let component: InventorySaleSelectorComponent;
@@ -22,6 +22,7 @@ describe('InventorySaleSelectorComponent', () => {
     expect(service.sales).not.toHaveBeenCalled();
     fixture.nativeElement.querySelector('input').dispatchEvent(new FocusEvent('focus')); tick(); fixture.detectChanges();
     expect(service.sales).toHaveBeenCalledOnceWith('', 1);
+    expect(fixture.nativeElement.querySelector('app-pagination select')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('V-10584'); expect(fixture.nativeElement.textContent).toContain('Mouse, Teclado');
     expect(fixture.nativeElement.textContent).toContain('$1,349.00');
   }));

@@ -14,6 +14,7 @@ describe('PageHeaderComponent', () => {
     
     fixture = TestBed.createComponent(PageHeaderComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('title', 'Test title');
     fixture.detectChanges();
   });
 

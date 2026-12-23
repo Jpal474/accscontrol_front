@@ -11,7 +11,7 @@ import { Product } from '../../interfaces/product.interface';
 
 const product: Product = {
   id: 'product', name: 'Funda', description: 'Protectora', price: '100.00', isActive: true,
-  categoryId: 'category', brandId: 'brand', compatibleModels: [], image: '/uploads/products/old.png',
+  categoryId: 'category', brandId: 'brand', image: '/uploads/products/old.png',
   variations: [{ id: 'variant', productId: 'product', sku: 'BLACK', color: 'Negro', isActive: true, price: null }],
 };
 const response = { success: true, timestamp: '', data: product };
@@ -171,6 +171,8 @@ describe('RegisterProductComponent', () => {
     await create();
     component.form.controls.price.setValue('1299.5');
     fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
     const input = fixture.nativeElement.querySelector('input[formControlName="price"]') as HTMLInputElement;
     expect(input.value).toBe('€1,299.50');
     input.dispatchEvent(new Event('focus'));
@@ -184,13 +186,13 @@ describe('RegisterProductComponent', () => {
     await create();
     completeForm();
     service.compatibilityEditor.and.returnValue(of({ success: true, timestamp: '', data: [
-      { id: 'case', name: 'Funda', categoryId: 'cases', linked: false },
+      { id: 'case-variant', productId: 'case', name: 'Funda', sku: 'CASE-BLACK', categoryId: 'cases', isActive: true, linked: false },
     ] }));
     component.form.patchValue({ isCellphone: true, modelId: 'model' });
     component.accessoryCategory.set('cases');
-    expect(component.accessoryOptions().map(item => item.id)).toEqual(['case']);
-    await component.changeAccessory('case', true);
-    expect(service.addCompatibilities).toHaveBeenCalledWith('case', ['model']);
+    expect(component.accessoryOptions().map(item => item.id)).toEqual(['case-variant']);
+    await component.changeAccessory('case-variant', true);
+    expect(service.addCompatibilities).toHaveBeenCalledWith('case-variant', ['model']);
     expect(service.create).not.toHaveBeenCalled();
   });
 
@@ -226,15 +228,49 @@ describe('RegisterProductComponent', () => {
     await component.save(); expect(service.create).not.toHaveBeenCalled();
   });
 
-  it('retries compatibility failures by updating the saved product', async () => {
-    await create(); completeForm(); component.selectedModels.set(['model']);
-    service.addCompatibilities.and.returnValue(throwError(() => new Error('offline')));
+  it('assigns and submits independent model selections with each variation in one request', async () => {
+    await create(); completeForm(); component.addVariant();
+    component.variants.at(1).patchValue({ sku: 'RED', color: 'Rojo', size: 'Large' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const pickers = fixture.nativeElement.querySelectorAll('.variant-compatibility app-catalog-select') as NodeListOf<HTMLElement>;
+    pickers[0].querySelector<HTMLElement>('.select-trigger')!.click();
+    fixture.detectChanges();
+    pickers[0].querySelector<HTMLElement>('.option-item')!.click();
+    fixture.detectChanges();
+    pickers[1].querySelector<HTMLElement>('.select-trigger')!.click();
+    fixture.detectChanges();
+    pickers[1].querySelectorAll<HTMLElement>('.option-item')[1].click();
+    fixture.detectChanges();
+
+    expect(component.variants.at(0).controls.deviceModelIds.value).toEqual(['model']);
+    expect(component.variants.at(1).controls.deviceModelIds.value).toEqual(['other-model']);
+    component.removeModel(0, 'model');
+    expect(component.variants.at(1).controls.deviceModelIds.value).toEqual(['other-model']);
+    component.selectModel(0, 'model');
+
     await component.save();
-    expect(component.error()).toContain('sin duplicar');
-    service.addCompatibilities.and.returnValue(of({ success: true, timestamp: '', data: { createdCount: 1 } }));
+    expect(service.create).toHaveBeenCalledOnceWith(jasmine.objectContaining({
+      variations: [
+        jasmine.objectContaining({ sku: 'BLACK', deviceModelIds: ['model'] }),
+        jasmine.objectContaining({ sku: 'RED', deviceModelIds: ['other-model'] }),
+      ],
+    }));
+    expect(service.addCompatibilities).not.toHaveBeenCalled();
+    expect(service.removeCompatibilities).not.toHaveBeenCalled();
+  });
+
+  it('retains variation compatibility selections when an atomic save fails', async () => {
+    await create(); completeForm(); component.selectModel(0, 'model');
+    service.create.and.returnValue(throwError(() => new Error('offline')));
     await component.save();
-    expect(service.create).toHaveBeenCalledTimes(1);
-    expect(service.update).toHaveBeenCalledWith('product', jasmine.any(Object));
+    expect(component.error()).toContain('No se pudo guardar');
+    expect(component.variants.at(0).controls.deviceModelIds.value).toEqual(['model']);
+    service.create.and.returnValue(of(response));
+    await component.save();
+    expect(service.create).toHaveBeenCalledTimes(2);
+    expect(service.update).not.toHaveBeenCalled();
   });
 
   it('does not save stale form data after changing stores', async () => {

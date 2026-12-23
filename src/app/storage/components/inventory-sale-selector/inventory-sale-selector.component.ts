@@ -32,8 +32,6 @@ export class InventorySaleSelectorComponent implements OnChanges {
   readonly totalPages = signal(0);
   readonly page = signal(1);
   readonly active = signal(0);
-  pageSize = 5;
-  changePageSize(size: number) { this.pageSize = size; this.load(); }
   query = '';
   private loaded = false;
 
@@ -49,7 +47,7 @@ export class InventorySaleSelectorComponent implements OnChanges {
     this.requests.pipe(switchMap(({ page, delay }) => {
       this.loading.set(true); this.failed.set(false);
       const folio = this.query.trim();
-      return timer(delay ? 250 : 0).pipe(switchMap(() => this.service.sales(folio, page, this.pageSize)), takeUntil(this.reset),
+      return timer(delay ? 250 : 0).pipe(switchMap(() => this.service.sales(folio, page)), takeUntil(this.reset),
         tap(response => {
           this.sales.set(response.data);
           this.page.set(page); this.totalPages.set(response.meta?.totalPages ?? 1); this.loaded = true; this.active.set(0);

@@ -1,6 +1,6 @@
 <app-page-header
   [title]="id ? 'Editar producto' : 'Nuevo producto'"
-  subtitle="Un producto puede tener varias variantes y modelos compatibles."
+  subtitle="Cada variante puede tener sus propios modelos compatibles."
 >
   @if (id && auth.hasPermission('manage_products')) {
     <a class="button" [routerLink]="newProductRoute" target="_blank" rel="noopener">Nuevo producto</a>
@@ -158,7 +158,32 @@
                     <option [ngValue]="true">Activa</option><option [ngValue]="false">Inactiva</option>
                   </select></label>
                 </div>
-                      <br>
+                @if (!form.controls.isCellphone.value) {
+                  <div class="variant-compatibility">
+                    <h3 [id]="'variant-models-' + index">Modelos compatibles</h3>
+                    <div class="model-control">
+                      <app-catalog-select [fetchFn]="fetchCompatibleModels" [lazy]="true" [refreshOnOpen]="true" [inlineDropdown]="true"
+                        [disabledIds]="variant.controls.deviceModelIds.value" [labelledBy]="'variant-models-' + index"
+                        placeholder="Selecciona un modelo" [ngModel]="null" [ngModelOptions]="{ standalone: true }" #modelPicker="ngModel"
+                        (ngModelChange)="selectModel(index, $event); $event && modelPicker.reset()" />
+                      <ng-container *ngTemplateOutlet="catalogToggle; context: { kind: 'models', variationIndex: index }" />
+                    </div>
+                    @if (variant.controls.deviceModelIds.value.length) {
+                      <div class="selected-models" role="group" aria-label="Modelos seleccionados">
+                        @for (modelId of variant.controls.deviceModelIds.value; track modelId) {
+                          <span class="model-chip">
+                            <span>{{ modelLabel(modelId) }}</span>
+                            <button type="button" (click)="removeModel(index, modelId)" [disabled]="busy()"
+                              [attr.aria-label]="'Quitar ' + modelLabel(modelId)">×</button>
+                          </span>
+                        }
+                      </div>
+                    }
+                    @if (isCatalogOpen('models', false, index)) {
+                      <ng-container *ngTemplateOutlet="catalogEditor; context: { $implicit: catalogTarget() }" />
+                    }
+                  </div>
+                }
                 @if (!variant.controls.id.value) {
                   <button type="button" (click)="removeVariant(index)" [disabled]="variants.length <= 1 || busy()">Quitar variante</button>
                 } @else {
@@ -176,7 +201,7 @@
           <header class="editor-intro">
             <span class="editor-number">03</span>
             <h2>Accesorios compatibles</h2>
-            <p>Los cambios se guardan para todos los productos vinculados a este modelo.</p>
+            <p>Selecciona las variantes de accesorios que son compatibles con este modelo.</p>
           </header>
           <div class="editor-body">
             <label>Categoría del accesorio
@@ -191,8 +216,8 @@
               <label>Accesorio
                 <select #accessory [value]="accessorySelection()" [disabled]="accessoryLoading() || accessoryBusy()"
                   (change)="accessorySelection.set(accessory.value)">
-                  <option value="">Selecciona un accesorio para agregar</option>
-                  @for (product of accessoryOptions(); track product.id) { <option [value]="product.id">{{ product.name }}</option> }
+                  <option value="">Selecciona una variante para agregar</option>
+                  @for (product of accessoryOptions(); track product.id) { <option [value]="product.id">{{ accessoryLabel(product) }}</option> }
                 </select>
               </label>
               <button type="button" class="primary" [disabled]="!accessorySelection() || accessoryLoading() || accessoryBusy()"
@@ -203,7 +228,7 @@
             @if (linkedAccessories().length) {
               <ul class="linked-accessories">
                 @for (product of linkedAccessories(); track product.id) {
-                  <li>{{ product.name }} <button type="button" [disabled]="accessoryBusy() || accessoryLoading()"
+                  <li>{{ accessoryLabel(product) }} <button type="button" [disabled]="accessoryBusy() || accessoryLoading()"
                     (click)="changeAccessory(product.id, false)">Quitar</button></li>
                 }
               </ul>
@@ -211,95 +236,6 @@
           </div>
         </section>
       }
-      <!-- Sección 03: Modelos compatibles -->
-      @if (!form.controls.isCellphone.value) {
-      <section class="card editor-section">
-        <header class="editor-intro">
-          <span class="editor-number">03</span>
-          <h2>Modelos compatibles</h2>
-          <p>Relaciona varios teléfonos con el mismo producto.</p>
-        </header>
-        <div class="editor-body">
-          <div
-            class="model-multiselect"
-            (focusout)="
-              !$any($event.currentTarget).contains($event.relatedTarget) &&
-                modelsOpen.set(false)
-            "
-          >
-            <label for="model-search">Teléfonos compatibles</label>
-            <div class="model-control" [class.is-open]="modelsOpen()">
-              @if (selectedModelRecords(); as models) {
-                @if (models.length) {
-                  <div class="selected-models" role="group" aria-label="Modelos seleccionados">
-                    @for (model of models; track model.id) {
-                      <span class="model-chip">
-                        <span>{{ model.brandName }} {{ model.name }}</span>
-                        <button type="button" (click)="removeModel(model.id)"
-                          [attr.aria-label]="'Quitar ' + model.brandName + ' ' + model.name">
-                          ×
-                        </button>
-                      </span>
-                    }
-                  </div>
-                }
-              }
-              <input appInput
-                id="model-search"
-                type="text"
-                autocomplete="off"
-                [placeholder]="
-                  selectedModels().length
-                    ? 'Agregar otro modelo…'
-                    : 'Buscar y seleccionar modelos…'
-                "
-                [value]="modelSearch()"
-                (input)="searchModels($any($event.target).value)"
-                (focus)="modelsOpen.set(true)"
-                (click)="modelsOpen.set(true)"
-                (keydown)="modelKeydown($event)"
-              />
-              <button
-                type="button"
-                class="model-toggle"
-                (click)="modelsOpen.set(!modelsOpen())"
-              >
-                ⌄
-              </button>
-              <ng-container *ngTemplateOutlet="catalogToggle; context: { kind: 'models' }" />
-            </div>
-            @if (modelsOpen()) {
-              <div class="model-dropdown">
-                <div role="listbox" id="model-options">
-                  @for (
-                    model of availableModels().slice(0, 30);
-                    track model.id;
-                    let index = $index
-                  ) {
-                    <div
-                      role="option"
-                      [id]="'model-option-' + index"
-                      class="model-option"
-                      [class.is-active]="activeModelIndex() === index"
-                      (mousedown)="$event.preventDefault()"
-                      (click)="selectModel(model.id)"
-                    >
-                      <span>{{ model.brandName }} {{ model.name }}</span
-                      ><span>+</span>
-                    </div>
-                  }
-                </div>
-              </div>
-            }
-          </div>
-          @if (isCatalogOpen('models')) {
-            <ng-container *ngTemplateOutlet="catalogEditor; context: { $implicit: catalogTarget() }" />
-          }
-        </div>
-      </section>
-
-      }
-
       @if (error()) {
         <p class="form-error" role="alert" data-save-error>{{ error() }}</p>
       }
@@ -338,8 +274,8 @@
           <dt>Modelo del celular</dt>
           <dd>{{ selectedCellphoneModel?.name || '—' }}</dd>
         } @else {
-          <dt>Modelos compatibles</dt>
-          <dd>{{ selectedModels().length }}</dd>
+          <dt>Compatibilidades por variante</dt>
+          <dd>{{ compatibilityCount }}</dd>
         }
         <dt>Precio base de venta</dt>
         <dd>{{ form.controls.price.value ? money(form.controls.price.value) : "—" }}</dd>
@@ -349,14 +285,14 @@
 }
 
 
-<ng-template #catalogToggle let-kind="kind" let-cellphone="cellphone">
+<ng-template #catalogToggle let-kind="kind" let-cellphone="cellphone" let-variationIndex="variationIndex">
   @if (auth.hasPermission('manage_products')) {
     <button type="button" class="catalog-toggle"
-      [title]="catalogTooltip(kind, cellphone)"
-      [attr.aria-label]="catalogTooltip(kind, cellphone)"
-      [attr.aria-expanded]="isCatalogOpen(kind, cellphone)" [disabled]="busy() || catalogBusy()"
-      (click)="openCatalog(kind, cellphone)">
-      <span aria-hidden="true">{{ isCatalogOpen(kind, cellphone) ? '−' : '+' }}</span>
+      [title]="catalogTooltip(kind, cellphone, variationIndex)"
+      [attr.aria-label]="catalogTooltip(kind, cellphone, variationIndex)"
+      [attr.aria-expanded]="isCatalogOpen(kind, cellphone, variationIndex)" [disabled]="busy() || catalogBusy()"
+      (click)="openCatalog(kind, cellphone, variationIndex)">
+      <span aria-hidden="true">{{ isCatalogOpen(kind, cellphone, variationIndex) ? '−' : '+' }}</span>
     </button>
   }
 </ng-template>
@@ -372,7 +308,7 @@
     @if (target.kind === 'models' && !target.cellphone) {
       <label id="inline-model-brand-label">Marca</label>
       <app-catalog-select formControlName="brandId" labelledBy="inline-model-brand-label"
-        placeholder="Selecciona una marca" [fetchFn]="fetchActiveBrands" [lazy]="true" [refreshOnOpen]="true"
+        placeholder="Selecciona una marca" [fetchFn]="fetchActiveBrands" [lazy]="true" [refreshOnOpen]="true" [inlineDropdown]="true"
         [initialOption]="catalogOption(lookups().brands, catalogForm.controls.brandId.value)" />
       @if (catalogForm.controls.brandId.touched && !catalogForm.controls.brandId.value) {
         <small class="form-error">Selecciona una marca.</small>

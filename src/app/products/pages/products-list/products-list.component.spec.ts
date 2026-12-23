@@ -10,7 +10,7 @@ import { Product } from '../../interfaces/product.interface';
 
 const product: Product = {
   id: 'product', name: 'Funda', description: '', price: 100, isActive: true,
-  categoryId: 'category', brandId: 'brand', compatibleModels: [], image: '/uploads/products/funda.png',
+  categoryId: 'category', brandId: 'brand', image: '/uploads/products/funda.png',
   variations: [{ id: 'variant', productId: 'product', color: 'Negro', sku: 'BLACK', isActive: false, price: null }],
 };
 
@@ -21,12 +21,12 @@ describe('ProductsListComponent', () => {
   let store: SelectedStoreService;
   let router: jasmine.SpyObj<Router>;
 
-  async function create(canManage = true) {
+  async function create(canManage = true, totalPages = 1) {
     service = jasmine.createSpyObj('ProductsService', ['list', 'lookups', 'update', 'toggleVariation', 'currency', 'brands', 'categories']);
     service.currency.and.returnValue(of({ success: true, timestamp: '', data: { id: 'currency', code: 'MXN', description: 'Peso mexicano' } }));
     service.brands.and.returnValue(of({ success: true, timestamp: '', data: [{ id: 'brand', value: 'Marca' }] }));
     service.categories.and.returnValue(of([]));
-    service.list.and.returnValue(of({ success: true, timestamp: '', data: [product], meta: { total: 1, page: 1, pageSize: 10, totalPages: 1 } }));
+    service.list.and.returnValue(of({ success: true, timestamp: '', data: [product], meta: { total: (totalPages - 1) * 10 + 1, page: 1, pageSize: 10, totalPages } }));
     service.lookups.and.returnValue(of({ categories: [], brands: [], models: [] }));
     service.update.and.returnValue(of({ success: true, timestamp: '', data: product }));
     service.toggleVariation.and.returnValue(of({ success: true, timestamp: '', data: true }));
@@ -99,10 +99,15 @@ describe('ProductsListComponent', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/app/product-detail', 'product']);
   });
   it('keeps previous and next pagination buttons on one row at a narrow width', async () => {
-    await create(); await fixture.whenStable(); fixture.detectChanges();
+    await create(true, 2); await fixture.whenStable(); fixture.detectChanges();
     fixture.nativeElement.style.display = 'block'; fixture.nativeElement.style.width = '320px';
-    const buttons = fixture.nativeElement.querySelectorAll('.pagination button') as NodeListOf<HTMLButtonElement>;
-    expect(Math.abs(buttons[0].getBoundingClientRect().top - buttons[1].getBoundingClientRect().top)).toBeLessThan(1);
+    const previous: HTMLButtonElement = fixture.nativeElement.querySelector('app-pagination button[aria-label="Página anterior"]');
+    const next: HTMLButtonElement = fixture.nativeElement.querySelector('app-pagination button[aria-label="Página siguiente"]');
+    expect(previous).not.toBeNull();
+    expect(next).not.toBeNull();
+    if (previous && next) {
+      expect(Math.abs(previous.getBoundingClientRect().top - next.getBoundingClientRect().top)).toBeLessThan(1);
+    }
   });
   it('uses the variation toggle endpoint and rejects a stale store confirmation', async () => {
     await create(); component.pending.set({ row: component.rows()[1], storeId: 'store' });

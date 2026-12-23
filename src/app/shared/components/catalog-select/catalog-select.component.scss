@@ -98,6 +98,11 @@
   flex-direction: column;
   overflow: hidden;
 
+  &.inline-dropdown {
+    position: static;
+    margin-top: 4px;
+  }
+
   .search-box {
     padding: 0.5rem;
     border-bottom: 1px solid var(--border, #e5e7eb);
@@ -134,6 +139,13 @@
       &:hover {
         background: var(--primary-bg, #eff6ff);
         color: var(--primary-text, #1d4ed8);
+      }
+
+      &[aria-disabled='true'] {
+        opacity: 0.5;
+        cursor: default;
+        background: transparent;
+        color: var(--muted);
       }
 
       &.selected {

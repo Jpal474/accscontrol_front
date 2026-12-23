@@ -25,6 +25,7 @@ export interface InventoryLocation {
 export interface StockMovement {
   id: string; type: MovementType; reason: MovementReason; quantity: number;
   previousExistence: number; newExistence: number; createdAt: string; notes?: string; saleId?: string; userId?: string;
+  receipt?: { id: string; folio: string };
   serialNumbers?: string[];
   productVariation: { id: string; sku: string; color: string; product: { id: string; name: string } };
 }

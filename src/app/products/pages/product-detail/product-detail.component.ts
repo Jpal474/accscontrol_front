@@ -41,7 +41,7 @@ export class ProductDetailComponent {
       { label: 'SKU', value: variant?.sku },
       { label: 'Marca', value: product?.brand?.name },
       { label: 'Categoría', value: product?.category?.name },
-      { label: 'Modelo', value: product?.deviceModel?.model },
+      { label: 'Modelo', value: product?.isCellphone ? product.deviceModel?.model : null },
       { label: 'Color', value: variant?.color },
       { label: 'Talla / tamaño', value: variant?.size },
       { label: 'Material', value: variant?.material },

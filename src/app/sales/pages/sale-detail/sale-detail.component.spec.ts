@@ -11,7 +11,8 @@ describe('SaleDetailComponent', () => {
   it('loads the requested receipt and reflects successful cancellation', async () => {
     const detail = jasmine.createSpy().and.returnValue(of({ data: {
       id: 'sale', folio: '123', status: 'COMPLETED', total: 60, date: '2026-11-21T10:00:00Z',
-      saleItems: [{ id: 'item', quantity: 2, unitPrice: 30, productVariation: { sku: 'SKU', product: { name: 'Mica' } } }],
+      description: 'Sale made on 2026-11-21T10:00:00.000Z', paymentMethod: { name: 'Efectivo' },
+      saleItems: [{ id: 'item', quantity: 2, unitPrice: 30, serialNumbers: ['SN-1', 'SN-2'], productVariation: { sku: 'SKU', product: { name: 'Mica' } } }],
     } }));
     const cancel = jasmine.createSpy().and.returnValue(of({ data: true }));
     TestBed.configureTestingModule({
@@ -29,11 +30,22 @@ describe('SaleDetailComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(detail).toHaveBeenCalledOnceWith('sale');
-    expect(fixture.nativeElement.querySelector('.receipt').textContent).toContain('Mica');
+    const receipt: HTMLElement = fixture.nativeElement.querySelector('.receipt');
+    expect(receipt.textContent).toContain('Mica');
+    expect(receipt.textContent).toContain('Folio V-123');
+    expect(receipt.textContent).toContain('Efectivo');
+    expect(Array.from(receipt.querySelectorAll('.item-serials li')).map(item => item.textContent)).toEqual(['SN-1', 'SN-2']);
+    expect(receipt.querySelector('.grand dd')?.textContent?.trim()).toBe('60.00');
+    expect(receipt.querySelector('.receipt-notes')).toBeNull();
+
+    fixture.componentInstance.sale.update(sale => ({ ...sale!, description: 'Nota de prueba' }));
+    fixture.detectChanges();
+    expect(receipt.querySelector('.receipt-notes')?.textContent).toContain('Nota de prueba');
 
     fixture.componentInstance.cancel();
     fixture.detectChanges();
     expect(cancel).toHaveBeenCalledOnceWith('sale');
-    expect(fixture.nativeElement.querySelector('.receipt').textContent).toContain('Venta cancelada');
+    expect(receipt.textContent).toContain('Venta cancelada');
+    expect(receipt.querySelector('.grand dt')?.textContent?.trim()).toBe('Total de la venta');
   });
 });

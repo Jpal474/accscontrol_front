@@ -50,7 +50,13 @@
           <tbody>
             @for (movement of movements(); track movement.id) {
               <tr><td>{{ movement.createdAt | date:'dd/MM/yyyy' }}</td><td>{{ typeLabels[movement.type] }} · {{ movement.productVariation.product.name }}<small>{{ movement.productVariation.sku }}</small></td>
-                <td>{{ movement.quantity }}</td><td>{{ reasonLabels[movement.reason] }}<small>{{ movement.saleId || '—' }}</small></td>
+                <td>{{ movement.quantity }}</td><td>{{ reasonLabels[movement.reason] }}
+                  @if (movement.receipt; as receipt) {
+                    <small><a class="receipt-link" [routerLink]="salesRoutes.detail(receipt.id)">Ver comprobante V-{{ receipt.folio }}</a></small>
+                  } @else {
+                    <small class="sale-reference">{{ movement.saleId || '—' }}</small>
+                  }
+                </td>
                 <td class="movement-text-cell">
                   @if (movement.serialNumbers?.join(', '); as serialNumbers) {
                     <details class="movement-text"><summary><span>{{ serialNumbers }}</span></summary></details>

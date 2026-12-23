@@ -57,6 +57,8 @@ export class CatalogSelectComponent
   @Input() parentRequired = false;
   @Input() lazy = false;
   @Input() refreshOnOpen = false;
+  @Input() disabledIds: readonly string[] = [];
+  @Input() inlineDropdown = false;
   @Input() labelledBy?: string;
   @Input() initialOption?: CatalogApiResponse;
   @Input() caption?: string;
@@ -77,7 +79,7 @@ export class CatalogSelectComponent
   readonly selectedId = signal<string | null>(null);
 
   private currentPage = 1;
-  private pageSize = 10;
+  private readonly pageSize = 10;
   private totalPages = 1;
   private searchSubject = new Subject<{ text: string; parentId?: string | null }>();
   private destroy$ = new Subject<void>();
@@ -157,6 +159,7 @@ export class CatalogSelectComponent
   }
 
   public selectItem(item: CatalogApiResponse) {
+    if (this.disabledIds.includes(item.id)) return;
     this.selectedId.set(item.id);
     this.selectedValue.set(item.value);
     this.onChange(item.id);

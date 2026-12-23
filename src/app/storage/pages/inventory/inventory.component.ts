@@ -1,6 +1,7 @@
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { InputComponent } from '../../../shared/components/input/input.component';
 import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -9,6 +10,7 @@ import { PageHeaderComponent } from '../../../shared/components/page-header/page
 import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 import { InventoryLocation, StockLocation } from '../../interfaces/inventory.interface';
 import { AuthService } from '../../../auth/services/auth.service';
+import { RoutesService } from '../../../shared/services/routes.service';
 import { SelectedStoreService } from '../../../shared/services/selected-store.service';
 import { ToastService } from '../../../shared/services/toast.service';
 import { InventoryService } from '../../services/inventory.service';
@@ -20,7 +22,7 @@ type Operation = MovementType | 'TRANSFER';
 const integer = (value: unknown) => Number.isSafeInteger(Number(value)) && Number(value) > 0;
 @Component({
   selector: 'app-inventory', standalone: true,
-  imports: [PaginationComponent, InputComponent, ReactiveFormsModule, FormsModule, DatePipe, PageHeaderComponent, SkeletonComponent, InventorySaleSelectorComponent],
+  imports: [PaginationComponent, InputComponent, ReactiveFormsModule, FormsModule, DatePipe, PageHeaderComponent, SkeletonComponent, InventorySaleSelectorComponent, RouterLink],
   templateUrl: './inventory.component.html', styleUrl: './inventory.component.scss',
 })
 export class InventoryComponent {
@@ -30,6 +32,7 @@ export class InventoryComponent {
   changePageSize(size: number) { this.pageSize = size; this.page.set(1); this.load(); }
   readonly auth = inject(AuthService);
   readonly store = inject(SelectedStoreService);
+  readonly salesRoutes = inject(RoutesService).routes.app.sales;
   private readonly service = inject(InventoryService);
   private readonly fb = inject(FormBuilder);
   private readonly toast = inject(ToastService);
