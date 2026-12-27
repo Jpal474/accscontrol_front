@@ -45,9 +45,9 @@ export class RepairsService {
   private readonly http = inject(HttpClient);
   private readonly base = `${environment.apiUrl}repairs`;
 
-  list(page: number, search: string, technicianId?: string, filters: { queue?: 'open' | 'older'; repairStateId?: string } = {}, pageSize = 20) {
+  list(page: number, search: string, technicianId?: string, filters: { isActive?: boolean; queue?: 'open' | 'older'; repairStateId?: string } = {}, pageSize = 20) {
     const path = technicianId ? `${encodeURIComponent(technicianId)}/list/own` : 'list';
-    return this.http.get<ApiStandardResponse<Repair[]>>(`${this.base}/${path}`, { params: { page, pageSize, search, ...(filters.queue ? { queue: filters.queue } : {}), ...(filters.repairStateId ? { repairStateId: filters.repairStateId } : {}) } });
+    return this.http.get<ApiStandardResponse<Repair[]>>(`${this.base}/${path}`, { params: { page, pageSize, search, ...(filters.isActive !== undefined ? { isActive: filters.isActive } : {}), ...(filters.queue ? { queue: filters.queue } : {}), ...(filters.repairStateId ? { repairStateId: filters.repairStateId } : {}) } });
   }
 
   options(kind: 'clients' | 'technicians' | 'models', { page, pageSize, search }: CatalogRequest) {

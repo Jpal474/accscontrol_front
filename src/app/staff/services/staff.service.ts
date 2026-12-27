@@ -16,9 +16,9 @@ export class StaffService {
   private readonly http = inject(HttpClient);
   private readonly base = `${environment.apiUrl}users/staff`;
 
-  public listStaff(page = 1, pageSize = 10): Observable<ApiStandardResponse<StoreStaffItem[]>> {
+  public listStaff(page = 1, pageSize = 10, isActive?: boolean): Observable<ApiStandardResponse<StoreStaffItem[]>> {
     return this.http.get<ApiStandardResponse<StoreStaffItem[]>>(`${this.base}/list`, {
-      params: { page, pageSize },
+      params: { page, pageSize, ...(isActive !== undefined ? { isActive } : {}) },
     });
   }
 

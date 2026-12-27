@@ -9,6 +9,8 @@
       </p>
     }
     <form (ngSubmit)="load()">
+  <app-active-filter [activeOnly]="activeOnly" (activeOnlyChange)="activeOnly = $event; load(1)" />
+
       <label>Buscar por folio, cliente o equipo
         <input appInput name="search" [(ngModel)]="search" maxlength="50" />
       </label>

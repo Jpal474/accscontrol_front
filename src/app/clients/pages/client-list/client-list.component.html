@@ -3,6 +3,7 @@
   <section class="card"><p>Selecciona una tienda para consultar sus clientes.</p></section>
 } @else {
   <section class="card">
+  <app-active-filter [activeOnly]="activeOnly" (activeOnlyChange)="activeOnly = $event; load(1)" />
     <div class="list-actions">
       <form (submit)="$event.preventDefault()">
         <label>Buscar cliente<input appInput type="search" name="search" [ngModel]="search" (ngModelChange)="onSearch($event)" maxlength="50" placeholder="Nombre, apellidos o correo" /></label>

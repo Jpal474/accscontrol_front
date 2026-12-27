@@ -5,6 +5,8 @@
 </app-page-header>
 
 <section class="card">
+  <app-active-filter [activeOnly]="activeOnly" (activeOnlyChange)="activeOnly = $event; load(1)" />
+
   @if (!store.selectedStoreId()) {
     <p role="status">Selecciona una tienda para consultar sus proveedores.</p>
   } @else {

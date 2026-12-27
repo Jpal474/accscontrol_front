@@ -1,3 +1,4 @@
+import { ActiveFilterComponent } from '../../../shared/components/active-filter.component';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { InputComponent } from '../../../shared/components/input/input.component';
 import { Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
@@ -23,11 +24,12 @@ interface ProviderSelection {
 @Component({
   selector: 'app-providers-list',
   standalone: true,
-  imports: [PaginationComponent, InputComponent, RouterLink, PageHeaderComponent, DataTableComponent, EmptyStateComponent, SkeletonComponent, ConfirmDialogComponent],
+  imports: [ActiveFilterComponent, PaginationComponent, InputComponent, RouterLink, PageHeaderComponent, DataTableComponent, EmptyStateComponent, SkeletonComponent, ConfirmDialogComponent],
   templateUrl: './providers-list.component.html',
   styleUrl: './providers-list.component.scss',
 })
 export class ProvidersListComponent {
+  activeOnly: true | undefined = true;
   pageSize = 10;
   changePageSize(size: number) { this.pageSize = size; this.load(1); }
   private readonly providers = inject(ProvidersService);
@@ -117,7 +119,7 @@ export class ProvidersListComponent {
         this.failed.set(false);
         if (!storeId) return EMPTY;
         this.loading.set(true);
-        return this.providers.list(this.page(), this.searchTerm, this.pageSize).pipe(
+        return this.providers.list(this.page(), this.searchTerm, this.pageSize, this.activeOnly).pipe(
           tap(({ data, meta }) => {
             this.list.set(data);
             this.total.set(meta?.total ?? data.length);
@@ -196,7 +198,8 @@ export class ProvidersListComponent {
     ).subscribe({
       next: ({ data }) => {
         if (selection.storeId !== this.store.selectedStoreId()) return;
-        this.list.update(items => items.map(item => item.id === selection.provider.id ? { ...item, isActive: data } : item));
+        if (this.activeOnly) this.load();
+        else this.list.update(items => items.map(item => item.id === selection.provider.id ? { ...item, isActive: data } : item));
         this.toast.show(data ? 'Proveedor activado.' : 'Proveedor desactivado.', 'success');
       },
       error: () => {

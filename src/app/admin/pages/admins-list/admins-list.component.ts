@@ -29,8 +29,8 @@ export class AdminsListComponent {
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly reload = new Subject<void>();
-  private filters: PlatformAdminsQuery = {};
-  readonly form = inject(FormBuilder).nonNullable.group({ search: '', status: ['' as AdminStatus | ''] });
+  private filters: PlatformAdminsQuery = { status: 'active' };
+  readonly form = inject(FormBuilder).nonNullable.group({ search: '', status: ['active' as AdminStatus | ''] });
   readonly admins = signal<PlatformUser[]>([]);
   readonly loading = signal(false);
   readonly failed = signal(false);

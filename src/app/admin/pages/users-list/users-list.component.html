@@ -1,5 +1,7 @@
 ﻿<app-page-header title="Usuarios de la plataforma" subtitle="Consulta dueños, gerentes, vendedores y otros usuarios. Administra su acceso global." />
 <section class="card">
+  <app-active-filter [activeOnly]="activeOnly" (activeOnlyChange)="activeOnly = $event; load(1)" />
+
   <div class="user-filters">
     <label>Buscar usuario<input appInput type="search" placeholder="Nombre, apellidos o correo" maxlength="50" (input)="onSearch($event)" /></label>
     <div class="filter-field">

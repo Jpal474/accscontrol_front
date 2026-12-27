@@ -235,3 +235,5 @@ summary {
 .inline-catalog > button { justify-self: start; }
 
 .editor-intro > .register-back { display: flex; margin-bottom: 0.75rem; }
+
+[data-save-error] { white-space: pre-line; }

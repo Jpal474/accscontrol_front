@@ -1,3 +1,4 @@
+import { ActiveFilterComponent } from '../../../shared/components/active-filter.component';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { InputComponent } from '../../../shared/components/input/input.component';
 import { DatePipe } from '@angular/common';
@@ -22,10 +23,11 @@ type Operation = MovementType | 'TRANSFER';
 const integer = (value: unknown) => Number.isSafeInteger(Number(value)) && Number(value) > 0;
 @Component({
   selector: 'app-inventory', standalone: true,
-  imports: [PaginationComponent, InputComponent, ReactiveFormsModule, FormsModule, DatePipe, PageHeaderComponent, SkeletonComponent, InventorySaleSelectorComponent, RouterLink],
+  imports: [ActiveFilterComponent, PaginationComponent, InputComponent, ReactiveFormsModule, FormsModule, DatePipe, PageHeaderComponent, SkeletonComponent, InventorySaleSelectorComponent, RouterLink],
   templateUrl: './inventory.component.html', styleUrl: './inventory.component.scss',
 })
 export class InventoryComponent {
+  activeOnly: true | undefined = true;
   unitPageSize = 50;
   changeUnitPageSize(size: number) { this.unitPageSize = size; this.unitPage = 1; this.unitReload.next(); }
   pageSize = 10;
@@ -137,7 +139,7 @@ export class InventoryComponent {
         const query = { page: this.page(), pageSize: this.pageSize, search: this.search.trim(), productVariationId: this.variantFilter,
           type: this.typeFilter || undefined, reason: this.reasonFilter || undefined };
         const request: Observable<unknown> = view === 'balances'
-          ? this.service.stock(query).pipe(tap(response => { this.balances.set(response.data); this.meta(response.meta); }))
+          ? this.service.stock({ ...query, isActive: this.activeOnly }).pipe(tap(response => { this.balances.set(response.data); this.meta(response.meta); }))
           : this.service.movements(query).pipe(tap(response => { this.movements.set(response.data); this.meta(response.meta); }));
         return request.pipe(catchError(() => { this.error.set('No se pudo cargar el inventario. Vuelve a intentarlo.'); return EMPTY; }), finalize(() => this.loading.set(false)));
       }))), takeUntilDestroyed(this.destroyRef),

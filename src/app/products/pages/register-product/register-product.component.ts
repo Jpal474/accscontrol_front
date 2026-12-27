@@ -94,7 +94,7 @@ export class RegisterProductComponent {
   }
 
   accessoryLabel(variation: CompatibilityEditorRow) {
-    return [variation.name, variation.sku, variation.size, variation.color, variation.material,
+    return [variation.name, variation.sku, variation.size, variation.measurement, variation.color, variation.material,
       variation.capacity, variation.ram, variation.isActive ? '' : '(inactiva)'].filter(Boolean).join(' · ');
   }
 
@@ -103,9 +103,9 @@ export class RegisterProductComponent {
       id: value?.id || '',
       deviceModelIds: this.fb.nonNullable.control((value?.compatibleModels ?? []).map(link => link.deviceModelId)),
       trackSerialNumbers: value?.trackSerialNumbers ?? false,
-      sku: [value?.sku || '', [Validators.required, Validators.maxLength(100), Validators.pattern(/\S/)]],
-      color: [value?.color || '', [Validators.required, Validators.pattern(/\S/)]],
-      size: value?.size || '', material: value?.material || '',
+      sku: [value?.sku || '', Validators.maxLength(100)],
+      color: value?.color || '',
+      size: value?.size || '', measurement: value?.measurement || '', material: value?.material || '',
       capacity: value?.capacity || '', ram: value?.ram || '',
       price: [value?.price == null ? '' : String(value.price), Validators.pattern(money)],
       purchasePrice: [value?.purchasePrice == null ? '' : String(value.purchasePrice), Validators.pattern(money)],
@@ -117,8 +117,8 @@ export class RegisterProductComponent {
     name: ['', [Validators.required, Validators.maxLength(100), Validators.pattern(/\S/)]],
     description: ['', Validators.maxLength(4000)],
     price: ['', [Validators.required, Validators.pattern(money)]],
-    purchasePrice: ['0', Validators.pattern(money)],
-    categoryId: ['', Validators.required], brandId: ['', Validators.required],
+    purchasePrice: ['', [Validators.required, Validators.pattern(money)]],
+    categoryId: ['', Validators.required], brandId: '',
     isCellphone: false, modelId: '',
     isActive: true,
     variants: this.fb.array([this.variant()], [Validators.required, Validators.minLength(1)]),
@@ -222,13 +222,14 @@ export class RegisterProductComponent {
   }
 
   readonly catalogOption = productCatalogOption;
+  readonly fetchProductCategories = (query: CatalogRequest) => productCatalogOptions(this.lookups().categories, query);
   readonly fetchProductBrands = (query: CatalogRequest) => productCatalogOptions(this.lookups().brands, query);
   readonly fetchActiveBrands = (query: CatalogRequest) =>
     productCatalogOptions(this.lookups().brands.filter(brand => brand.isActive), query);
   readonly fetchCellphoneModels = (query: CatalogRequest) => productCatalogOptions(this.cellphoneModelOptions, query);
 
   get cellphoneModelOptions() {
-    return this.cellphoneModels.map(model => ({ ...model, name: model.active ? model.name : `${model.name} (inactivo)` }));
+    return this.cellphoneModels.map(model => ({ ...model, name: [this.form.controls.brandId.value ? '' : model.brandName, model.name, model.active ? '' : '(inactivo)'].filter(Boolean).join(' ') }));
   }
 
   get cellphoneModels() {
@@ -236,7 +237,7 @@ export class RegisterProductComponent {
     const selectedBrand = brandId.value;
     const selectedModel = modelId.value;
     return this.lookups().deviceModels.filter(model =>
-      model.brandId === selectedBrand && (model.active || model.id === selectedModel));
+      (!selectedBrand || model.brandId === selectedBrand) && (model.active || model.id === selectedModel));
   }
 
   get selectedCellphoneModel() {
@@ -351,8 +352,8 @@ export class RegisterProductComponent {
   private fillProduct(product: Product) {
     this.existingImage = productImageUrl(product.image);
     this.clearSelectedImage();
-    this.form.patchValue({ name: product.name, description: product.description, price: String(product.price), purchasePrice: String(product.purchasePrice ?? 0),
-      categoryId: product.categoryId, brandId: product.brandId, isActive: product.isActive,
+    this.form.patchValue({ name: product.name, description: product.description, price: String(product.price), purchasePrice: String(product.purchasePrice ?? ''),
+      categoryId: product.categoryId, brandId: product.brandId ?? '', isActive: product.isActive,
       isCellphone: product.isCellphone ?? false, modelId: product.isCellphone ? product.deviceModelId ?? '' : '' });
     this.fillVariants(product);
     const target = this.route.snapshot.queryParamMap.get('variation');
@@ -417,24 +418,45 @@ export class RegisterProductComponent {
     this.form.markAllAsTouched(); this.error.set('');
     if (this.form.controls.isCellphone.value && !this.cellphoneModels.some(model => model.id === this.form.controls.modelId.value)) {
       this.form.controls.modelId.setErrors({ invalidModel: true });
-      return;
     }
-    if (this.form.invalid || !this.variants.length) {
-      this.error.set('Completa nombre (máximo 100 caracteres), marca, categoría, precio base y al menos una variante con SKU y color. Usa precios sin comas, con hasta dos decimales.');
+    if (this.form.invalid || !this.variants.length || this.variants.length > 100) {
+      const fields = this.form.controls;
+      const problems: string[] = [];
+      if (fields.name.invalid) problems.push(fields.name.hasError('maxlength') ? 'El nombre supera los 100 caracteres.' : 'Escribe el nombre del producto.');
+      if (fields.description.invalid) problems.push('La descripción supera los 4000 caracteres.');
+      if (fields.categoryId.invalid) problems.push('Selecciona una categoría.');
+      if (fields.modelId.invalid) problems.push('Selecciona un modelo de celular válido.');
+      if (fields.price.hasError('required')) problems.push('Falta el precio base.');
+      const priceHint = 'Usa un importe positivo o cero, con hasta 8 enteros y 2 decimales, sin comas.';
+      if (fields.price.hasError('pattern')) problems.push('Precio base inválido. ' + priceHint);
+      if (fields.purchasePrice.hasError('required')) problems.push('Ingresa el precio de compra.');
+      else if (fields.purchasePrice.invalid) problems.push('Precio de compra inválido. ' + priceHint);
+      if (!this.variants.length || this.variants.length > 100) problems.push('Agrega entre 1 y 100 variantes.');
+      this.variants.controls.forEach(({ controls }, index) => {
+        const label = 'Variante ' + (index + 1) + ': ';
+        if (controls.sku.invalid) problems.push(label + 'el SKU supera los 100 caracteres.');
+        if (controls.price.invalid) problems.push(label + 'precio de venta inválido. ' + priceHint);
+        if (controls.purchasePrice.invalid) problems.push(label + 'precio de compra inválido. ' + priceHint);
+      });
+      this.error.set(problems.join('\n'));
       return;
     }
     const values = this.form.getRawValue();
     const skus = values.variants.map(variant => variant.sku.trim().toLowerCase());
-    if (new Set(skus).size !== skus.length) { this.error.set('Cada variante debe tener un SKU distinto dentro del producto.'); return; }
+    const duplicate = skus.findIndex((sku, index) => sku && skus.indexOf(sku) !== index);
+    if (duplicate >= 0) {
+      this.error.set(`Las variantes ${skus.indexOf(skus[duplicate]) + 1} y ${duplicate + 1} tienen el mismo SKU (${values.variants[duplicate].sku.trim()}).`);
+      return;
+    }
     const payload: SaveProduct = {
-      name: values.name.trim(), description: values.description.trim(), price: Number(values.price), purchasePrice: Number(values.purchasePrice || 0),
+      name: values.name.trim(), description: values.description.trim(), price: Number(values.price), purchasePrice: Number(values.purchasePrice),
       brandId: values.brandId, productCategoryId: values.categoryId, isActive: values.isActive,
       isCellphone: values.isCellphone, ...(values.isCellphone ? { modelId: values.modelId } : {}),
       variations: values.variants.map(variant => ({
-        ...(variant.id ? { id: variant.id } : {}), sku: variant.sku.trim(), color: variant.color.trim(),
+        ...(variant.id ? { id: variant.id } : {}), ...(variant.sku.trim() ? { sku: variant.sku.trim() } : {}), color: variant.color.trim(),
         trackSerialNumbers: variant.trackSerialNumbers,
         ...(!values.isCellphone ? { deviceModelIds: variant.deviceModelIds } : {}),
-        size: variant.size.trim(), material: variant.material.trim(), capacity: variant.capacity.trim(), ram: variant.ram.trim(),
+        size: variant.size.trim(), measurement: variant.measurement.trim(), material: variant.material.trim(), capacity: variant.capacity.trim(), ram: variant.ram.trim(),
         price: variant.price === '' ? null : Number(variant.price),
         purchasePrice: variant.purchasePrice === '' ? null : Number(variant.purchasePrice),
         isActive: variant.isActive,

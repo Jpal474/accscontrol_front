@@ -69,8 +69,10 @@ describe('ProductsListComponent', () => {
     expect(component.preview()).toBeNull();
   });
 
-  it('lists the product and inactive variants, with the base price as fallback', async () => {
-    await create(); expect(component.rows().length).toBe(2);
+  it('hides inactive variants by default and shows them with the all filter', async () => {
+    await create(); expect(component.rows().length).toBe(1);
+    component.filters.controls.status.setValue('all');
+    expect(component.rows().length).toBe(2);
     expect(component.rows()[1]).toEqual(jasmine.objectContaining({ sku: 'BLACK', price: '$100.00', status: 'Inactiva' }));
   });
   it('hides mutation actions and blocks handlers for a viewer', async () => {
@@ -79,7 +81,8 @@ describe('ProductsListComponent', () => {
     expect(router.navigate).not.toHaveBeenCalled();
   });
   it('opens the editor at the selected variation', async () => {
-    await create(); component.handleAction({ action: 'edit', row: { id: 'variant' } });
+    await create(); component.filters.controls.status.setValue('all');
+    component.handleAction({ action: 'edit', row: { id: 'variant' } });
     expect(router.navigate).toHaveBeenCalledWith(['/app/edit-product', 'product'], { queryParams: { variation: 'variant' } });
   });
   it('loads filter choices only on interaction and caches them for the current store', async () => {
@@ -110,7 +113,8 @@ describe('ProductsListComponent', () => {
     }
   });
   it('uses the variation toggle endpoint and rejects a stale store confirmation', async () => {
-    await create(); component.pending.set({ row: component.rows()[1], storeId: 'store' });
+    await create(); component.filters.controls.status.setValue('all');
+    component.pending.set({ row: component.rows()[1], storeId: 'store' });
     component.toggle(); expect(service.toggleVariation).toHaveBeenCalledOnceWith('variant');
     component.pending.set({ row: component.rows()[0], storeId: 'previous-store' });
     component.toggle(); expect(service.update).not.toHaveBeenCalled();

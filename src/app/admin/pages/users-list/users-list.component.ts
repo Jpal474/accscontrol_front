@@ -1,3 +1,4 @@
+import { ActiveFilterComponent } from '../../../shared/components/active-filter.component';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { InputComponent } from '../../../shared/components/input/input.component';
 ﻿import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
@@ -17,10 +18,11 @@ import { CatalogRequest } from '../../../shared/interfaces/catalogs.interface';
 
 @Component({
   selector: 'app-users-list', standalone: true,
-  imports: [PaginationComponent, InputComponent, ReactiveFormsModule, CatalogSelectComponent, PageHeaderComponent, DataTableComponent, SkeletonComponent, ConfirmDialogComponent],
+  imports: [ActiveFilterComponent, PaginationComponent, InputComponent, ReactiveFormsModule, CatalogSelectComponent, PageHeaderComponent, DataTableComponent, SkeletonComponent, ConfirmDialogComponent],
   templateUrl: './users-list.component.html', styleUrl: './users-list.component.scss',
 })
 export class UsersListComponent {
+  activeOnly: true | undefined = true;
   pageSize = 10;
   changePageSize(size: number) { this.pageSize = size; this.load(1); }
   private readonly service = inject(AdminService);
@@ -64,7 +66,7 @@ export class UsersListComponent {
   constructor() {
     this.reload.pipe(startWith(undefined), switchMap(() => {
       this.loading.set(true); this.failed.set(false);
-      return this.service.listUsers({ page: this.page(), pageSize: this.pageSize, search: this.search,
+      return this.service.listUsers({ page: this.page(), pageSize: this.pageSize, search: this.search, isActive: this.activeOnly,
         roleId: this.roleControl.value || undefined, storeId: this.storeControl.value || undefined }).pipe(
         catchError(() => { this.failed.set(true); return of(null); }),
         finalize(() => this.loading.set(false)),
@@ -97,7 +99,8 @@ export class UsersListComponent {
     this.service.setUserStatus(user.id, this.targetActive()).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.busy.set(false)))
       .subscribe({
         next: response => {
-          this.users.update(users => users.map(item => item.id === user.id ? { ...item, isActive: response.data.isActive } : item));
+        if (this.activeOnly) this.load();
+        else this.users.update(users => users.map(item => item.id === user.id ? { ...item, isActive: response.data.isActive } : item));
           this.selected.set(null); this.toast.show('Estado del usuario actualizado.', 'success');
         },
         error: () => this.toast.show('No se pudo actualizar el estado del usuario.', 'error'),

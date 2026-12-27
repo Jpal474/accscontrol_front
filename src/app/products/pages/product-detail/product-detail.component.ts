@@ -43,7 +43,8 @@ export class ProductDetailComponent {
       { label: 'Categoría', value: product?.category?.name },
       { label: 'Modelo', value: product?.isCellphone ? product.deviceModel?.model : null },
       { label: 'Color', value: variant?.color },
-      { label: 'Talla / tamaño', value: variant?.size },
+      { label: 'Largo', value: variant?.size },
+      { label: 'Ancho', value: variant?.measurement },
       { label: 'Material', value: variant?.material },
       { label: 'Capacidad', value: variant?.capacity },
       { label: 'RAM', value: variant?.ram },
@@ -72,7 +73,7 @@ export class ProductDetailComponent {
   load() { this.refresh.next(); }
   money(value: number | string) { return formatProductMoney(value, this.currency()); }
   variantLabel(variant: ProductVariation) {
-    return [variant.color, variant.size, variant.capacity, variant.ram].filter(Boolean).join(' · ') || variant.sku;
+    return [variant.color, variant.size, variant.measurement, variant.capacity, variant.ram].filter(Boolean).join(' · ') || variant.sku;
   }
   selectVariant(id: string) {
     if (this.product()?.variations.some(variant => variant.id === id)) this.selectedVariantId.set(id);

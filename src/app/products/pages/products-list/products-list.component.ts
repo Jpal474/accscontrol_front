@@ -6,7 +6,7 @@ import { InputComponent } from '../../../shared/components/input/input.component
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ElementRef } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { EMPTY, Observable, Subject, catchError, finalize, forkJoin, map, startWith, switchMap, tap, takeUntil } from 'rxjs';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { DataTableComponent } from '../../../shared/components/data-table/data-table.component';
@@ -85,6 +85,7 @@ export class ProductsListComponent {
     { key: 'detail', label: 'Ver detalles' },
     ...(this.auth.hasPermission('manage_products') ? [{ key: 'edit', label: 'Editar' }, { key: 'toggle', label: 'Cambiar Estado' }] : []),
   ]);
+  private readonly status = toSignal(this.filters.controls.status.valueChanges, { initialValue: 'active' });
   readonly rows = computed<ProductRow[]>(() => this.products().flatMap(product => {
     const common = {
       productId: product.id,
@@ -93,9 +94,9 @@ export class ProductsListComponent {
     };
     return [{ ...common, id: product.id, variationId: '', name: product.name, sku: '—', previewHidden: false,
       price: this.money(product.price), status: product.isActive ? 'Activo' : 'Inactivo', isActive: product.isActive },
-      ...(product.variations || []).map(variation => ({
+      ...(product.variations || []).filter(variation => this.status() !== 'active' || variation.isActive).map(variation => ({
         ...common, id: variation.id, variationId: variation.id, previewHidden: true,
-        name: `↳ ${[variation.color, variation.size, variation.material, variation.capacity, variation.ram].filter(Boolean).join(' · ')}`,
+        name: `↳ ${[variation.color, variation.size, variation.measurement, variation.material, variation.capacity, variation.ram].filter(Boolean).join(' · ') || variation.sku}`,
         sku: variation.sku, price: this.money(variation.price ?? product.price),
         purchasePrice: this.money(variation.purchasePrice ?? product.purchasePrice ?? 0),
         status: variation.isActive ? (product.isActive ? 'Activa' : 'Activa · producto inactivo') : 'Inactiva',
@@ -111,6 +112,7 @@ export class ProductsListComponent {
         this.closeImage();
         this.page = 1; this.products.set([]); this.pending.set(null);
         this.filters.reset({ search: '', brandId: '', categoryId: '', status: 'active' }, { emitEvent: false });
+        this.filters.controls.status.setValue('active', { onlySelf: true });
         this.categories.set([]);
       }),
       switchMap(storeId => this.refresh.pipe(startWith(undefined), switchMap(() => {

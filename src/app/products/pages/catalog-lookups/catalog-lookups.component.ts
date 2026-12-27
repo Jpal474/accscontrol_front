@@ -1,3 +1,4 @@
+import { ActiveFilterComponent } from '../../../shared/components/active-filter.component';
 import { InputComponent } from '../../../shared/components/input/input.component';
 import { CatalogSelectComponent } from '../../../shared/components/catalog-select/catalog-select.component';
 import { CatalogRequest } from '../../../shared/interfaces/catalogs.interface';
@@ -12,7 +13,7 @@ import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.
 @Component({
   selector: 'app-catalog-lookups',
   standalone: true,
-  imports: [CatalogSelectComponent, InputComponent,
+  imports: [ActiveFilterComponent, CatalogSelectComponent, InputComponent,
     ReactiveFormsModule,
     RouterLink,
     PageHeaderComponent,
@@ -71,7 +72,11 @@ export class CatalogLookupsComponent {
   readonly busy = signal(false);
   readonly error = signal('');
 
-  readonly records = computed(() => this.data()?.[this.kind()] || []);
+  readonly activeOnly = signal<true | undefined>(true);
+  readonly records = computed(() => {
+    const entries = this.data()[this.kind()] ?? [];
+    return this.activeOnly() ? entries.filter((record: { active: boolean }) => record.active) : entries;
+  });
   readonly catalogOption = productCatalogOption;
   readonly fetchDeviceBrands = (query: CatalogRequest) =>
     productCatalogOptions(this.data().deviceBrands.filter((brand: { active: boolean }) => brand.active), query);

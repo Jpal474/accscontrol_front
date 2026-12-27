@@ -66,6 +66,7 @@
 
 <section class="card">
   <h2>Opciones guardadas</h2>
+  <app-active-filter [activeOnly]="activeOnly()" (activeOnlyChange)="activeOnly.set($event)" />
   @if (loading()) {
     <app-skeleton />
   } @else {

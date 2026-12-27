@@ -9,6 +9,10 @@
   </nav>
   @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
   <form class="filters" (ngSubmit)="filter()">
+  @if (view() === 'balances') {
+    <app-active-filter [activeOnly]="activeOnly" (activeOnlyChange)="activeOnly = $event; filter()" />
+  }
+
     <label>Buscar<input appInput name="search" [(ngModel)]="search" maxlength="50" placeholder="Producto, SKU o serie en movimientos" /></label>
     <label>Variante<select name="variantFilter" [(ngModel)]="variantFilter" (pointerdown)="loadVariants()" (click)="loadVariants()" (keydown)="lookupKeydown($event, 'variants')"><option value="">{{ variantsLoading() ? 'Cargando variantes…' : 'Todas' }}</option>
       @for (variant of variants(); track variant.id) { <option [value]="variant.id">{{ variant.productName }} · {{ variant.sku }}</option> }

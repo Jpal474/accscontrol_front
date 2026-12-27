@@ -66,7 +66,8 @@
               <div class="selection-heading"><span>Variante seleccionada</span><span class="variant-state" [class.off]="!variant.isActive">{{ variant.isActive ? 'Activa' : 'Inactiva' }}</span></div>
               <h2>{{ variantLabel(variant) }}</h2>
               <div class="variant-facts">
-                @if (variant.size) { <span>Talla <strong>{{ variant.size }}</strong></span> }
+                @if (variant.size) { <span>Largo <strong>{{ variant.size }}</strong></span> }
+                @if (variant.measurement) { <span>Ancho <strong>{{ variant.measurement }}</strong></span> }
                 @if (variant.material) { <span>Material <strong>{{ variant.material }}</strong></span> }
                 @if (variant.capacity) { <span>Capacidad <strong>{{ variant.capacity }}</strong></span> }
                 @if (variant.ram) { <span>RAM <strong>{{ variant.ram }}</strong></span> }

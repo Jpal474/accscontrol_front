@@ -1,3 +1,4 @@
+import { ActiveFilterComponent } from '../../../shared/components/active-filter.component';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { InputComponent } from '../../../shared/components/input/input.component';
 ﻿import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
@@ -17,10 +18,11 @@ import { ClientsService } from '../../services/clients.service';
 
 @Component({
   selector: 'app-client-list', standalone: true,
-  imports: [PaginationComponent, InputComponent, FormsModule, RouterLink, PageHeaderComponent, DataTableComponent, SkeletonComponent, ConfirmDialogComponent],
+  imports: [ActiveFilterComponent, PaginationComponent, InputComponent, FormsModule, RouterLink, PageHeaderComponent, DataTableComponent, SkeletonComponent, ConfirmDialogComponent],
   templateUrl: './client-list.component.html', styleUrl: './client-list.component.scss',
 })
 export class ClientListComponent {
+  activeOnly: true | undefined = true;
   pageSize = 10;
   changePageSize(size: number) { this.pageSize = size; this.load(1); }
   private readonly service = inject(ClientsService);
@@ -60,7 +62,7 @@ export class ClientListComponent {
       this.clients.set([]); this.error.set(''); this.total.set(0); this.totalPages.set(0);
       if (!storeId) { this.loading.set(false); return EMPTY; }
       this.loading.set(true);
-      return this.service.list({ page: this.page, pageSize: this.pageSize, search: this.appliedSearch }).pipe(
+      return this.service.list({ page: this.page, pageSize: this.pageSize, search: this.appliedSearch, isActive: this.activeOnly }).pipe(
         tap(response => {
           this.clients.set(response.data); this.total.set(response.meta?.total ?? response.data.length);
           this.totalPages.set(response.meta?.totalPages ?? 1);
@@ -100,7 +102,8 @@ export class ClientListComponent {
     this.service.toggle(client.id).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.busy.set(false))).subscribe({
       next: response => {
         if (storeId !== this.selectedStore.selectedStoreId()) return;
-        this.clients.update(clients => clients.map(item => item.id === client.id ? { ...item, isActive: response.data } : item));
+        if (this.activeOnly) this.load();
+        else this.clients.update(clients => clients.map(item => item.id === client.id ? { ...item, isActive: response.data } : item));
         this.pending.set(null); this.toast.show('Estado del cliente actualizado.', 'success');
       },
       error: () => this.toast.show('No se pudo cambiar el estado del cliente.', 'error'),

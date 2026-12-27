@@ -20,6 +20,7 @@ export interface ProductVariation {
   sku: string;
   color: string;
   size?: string | null;
+  measurement?: string | null;
   material?: string | null;
   capacity?: string | null;
   ram?: string | null;
@@ -37,7 +38,7 @@ export interface Product {
   image?: string;
   isActive: boolean;
   categoryId: string;
-  brandId: string;
+  brandId: string | null;
   isCellphone?: boolean;
   deviceModelId?: string | null;
   category?: ProductLookup;
@@ -50,9 +51,10 @@ export interface SaveProductVariation {
   deviceModelIds?: string[];
   trackSerialNumbers?: boolean;
   id?: string;
-  sku: string;
+  sku?: string;
   color: string;
   size?: string;
+  measurement?: string;
   material?: string;
   capacity?: string;
   ram?: string;
@@ -65,7 +67,7 @@ export interface SaveProduct {
   name: string;
   description: string;
   price: number;
-  purchasePrice?: number;
+  purchasePrice: number;
   productCategoryId: string;
   brandId: string;
   isCellphone?: boolean;
@@ -113,6 +115,7 @@ export interface CompatibleAccessory {
   image?: string;
   description?: string;
   sizes: string[];
+  measurement?: string | null;
   price: number | string;
   stock: number;
   locations: string[];
@@ -126,6 +129,7 @@ export interface CompatibilityEditorRow {
   categoryId: string;
   sku: string;
   size?: string;
+  measurement?: string;
   color?: string;
   material?: string;
   capacity?: string;

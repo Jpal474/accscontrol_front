@@ -1,5 +1,7 @@
 ﻿<app-page-header title="Catálogos" subtitle="Administra los registros de la tienda seleccionada y de su catálogo de productos." />
 <section class="card">
+  <app-active-filter [activeOnly]="activeOnly" (activeOnlyChange)="activeOnly = $event; load(1)" />
+
   <div class="filters">
     <label>Catálogo<select [ngModel]="kind()" (ngModelChange)="kind.set($event)">@for (item of definitions; track item.key) { <option [value]="item.key">{{ item.label }}</option> }</select></label>
     <label>Buscar<input appInput type="search" [ngModel]="search" (ngModelChange)="onSearch($event)" maxlength="50" placeholder="Nombre o código" /></label>

@@ -1,3 +1,4 @@
+import { ActiveFilterComponent } from '../../../shared/components/active-filter.component';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { InputComponent } from '../../../shared/components/input/input.component';
 import { Component, inject, PLATFORM_ID, signal } from '@angular/core';
@@ -26,11 +27,12 @@ import { AuthService } from '../../../auth/services/auth.service';
 @Component({
   selector: 'app-stores-list',
   standalone: true,
-  imports: [PaginationComponent, InputComponent, SkeletonComponent, EmptyStateComponent, DataTableComponent],
+  imports: [ActiveFilterComponent, PaginationComponent, InputComponent, SkeletonComponent, EmptyStateComponent, DataTableComponent],
   templateUrl: './stores-list.component.html',
   styleUrl: './stores-list.component.scss',
 })
 export class StoresListComponent {
+  activeOnly: true | undefined = true;
   changePageSize(size: number) { this.params.pageSize = size; this.loadStores(1); }
   private readonly platformId = inject(PLATFORM_ID);
   private readonly router = inject(Router);
@@ -85,6 +87,7 @@ export class StoresListComponent {
 
     this.busy.set(true);
     this.params.page = page;
+    this.params.isActive = this.activeOnly;
     const request$ = this.isOwner()
       ? this.storesService.getStoresPerOwner(this.params)
       : this.storesService.getAllStores(this.params);

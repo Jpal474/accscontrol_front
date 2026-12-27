@@ -39,26 +39,30 @@
               </select>
             </label>
             <div class="catalog-field">
-              <label for="product-category">Categoría del producto</label>
+              <label id="product-category-label"><span>Categoría del producto <span class="app-required-mark" aria-hidden="true">*</span></span></label>
               <div class="catalog-control">
-                <select id="product-category" formControlName="categoryId">
-                  <option value="">Selecciona una categoría</option>
-                  @for (category of lookups().categories; track category.id) {
-                    <option [value]="category.id">{{ category.name }}</option>
-                  }
-                </select>
+                <app-catalog-select formControlName="categoryId" labelledBy="product-category-label"
+                  [attr.aria-invalid]="form.controls.categoryId.touched && form.controls.categoryId.invalid"
+                  placeholder="Selecciona una categoría" [fetchFn]="fetchProductCategories" [lazy]="true" [refreshOnOpen]="true"
+                  [initialOption]="catalogOption(lookups().categories, form.controls.categoryId.value)" />
                 <ng-container *ngTemplateOutlet="catalogToggle; context: { kind: 'product-categories' }" />
               </div>
+              @if (form.controls.categoryId.touched && form.controls.categoryId.invalid) {
+                <small class="form-error">Selecciona una categoría.</small>
+              }
               @if (isCatalogOpen('product-categories')) {
                 <ng-container *ngTemplateOutlet="catalogEditor; context: { $implicit: catalogTarget() }" />
               }
             </div>
             <div class="catalog-field">
-              <label id="product-brand-label">Marca del producto</label>
+              <label id="product-brand-label">Marca del producto (opcional)</label>
               <div class="catalog-control">
                 <app-catalog-select formControlName="brandId" labelledBy="product-brand-label"
                   placeholder="Selecciona una marca" [fetchFn]="fetchProductBrands" [lazy]="true" [refreshOnOpen]="true"
                   [initialOption]="catalogOption(lookups().brands, form.controls.brandId.value)" />
+                @if (form.controls.brandId.value) {
+                  <button type="button" (click)="form.controls.brandId.setValue('')">Quitar marca</button>
+                }
                 <ng-container *ngTemplateOutlet="catalogToggle; context: { kind: 'brands' }" />
               </div>
               @if (isCatalogOpen('brands')) {
@@ -75,9 +79,9 @@
                 <div class="catalog-control">
                   <app-catalog-select formControlName="modelId" labelledBy="product-model-label"
                     [fetchFn]="fetchCellphoneModels" [lazy]="true" [refreshOnOpen]="true"
-                    [parentId]="form.controls.brandId.value" [parentRequired]="true"
+                    [parentId]="form.controls.brandId.value"
                     [initialOption]="catalogOption(cellphoneModelOptions, form.controls.modelId.value)"
-                    [placeholder]="form.controls.brandId.value ? 'Selecciona un modelo' : 'Selecciona primero una marca'"
+                    placeholder="Selecciona un modelo"
                     [attr.aria-invalid]="form.controls.modelId.touched && form.controls.modelId.invalid">
                   </app-catalog-select>
                   @if (form.controls.brandId.value) {
@@ -85,7 +89,7 @@
                   }
                 </div>
                 @if (form.controls.modelId.touched && form.controls.modelId.invalid) {
-                  <small class="form-error">Selecciona un modelo de la marca del celular.</small>
+                  <small class="form-error">Selecciona un modelo de celular válido.</small>
                 } @else if (form.controls.brandId.value && !cellphoneModels.length) {
                   <small>Esta marca aún no tiene modelos disponibles en el catálogo.</small>
                 }
@@ -98,11 +102,11 @@
               <input appInput [appMoneyInput]="currency()?.code" formControlName="price" inputmode="decimal" placeholder="199.00" required />
             </label>
             <label>Precio de compra {{ currencySymbol() }}
-              <input appInput [appMoneyInput]="currency()?.code" formControlName="purchasePrice" inputmode="decimal" placeholder="0.00"
+              <input appInput [appMoneyInput]="currency()?.code" formControlName="purchasePrice" inputmode="decimal" placeholder="0.00" required
                 [attr.aria-invalid]="form.controls.purchasePrice.touched && form.controls.purchasePrice.invalid"
                 [attr.aria-describedby]="form.controls.purchasePrice.touched && form.controls.purchasePrice.invalid ? 'purchase-price-error' : null" />
               @if (form.controls.purchasePrice.touched && form.controls.purchasePrice.invalid) {
-                <small id="purchase-price-error">Ingresa un precio de compra desde 0 con hasta dos decimales.</small>
+                <small id="purchase-price-error">{{ form.controls.purchasePrice.hasError('required') ? 'Ingresa el precio de compra.' : 'Ingresa un precio de compra desde 0 con hasta dos decimales.' }}</small>
               }
             </label>
           </div>
@@ -138,9 +142,9 @@
               <fieldset [formGroupName]="index" [attr.data-variation-id]="variant.controls.id.value">
                 <legend>Variante {{ index + 1 }}</legend>
                 <div class="form-grid">
-                  <label>SKU<input appInput formControlName="sku" maxlength="100" required /></label>
+                  <label>SKU (opcional)<input appInput formControlName="sku" maxlength="100" [placeholder]="variant.controls.id.value ? 'Conservar SKU actual' : 'Se genera al guardar'" /></label>
                   <label>Control por número de serie<select formControlName="trackSerialNumbers"><option [ngValue]="false">Sin serie por unidad</option><option [ngValue]="true">Requiere una serie por unidad física</option></select></label>
-                  <label>Color<input appInput formControlName="color" required /></label>
+                  <label>Color (opcional)<input appInput formControlName="color" /></label>
                   <label>Precio de venta de la variante {{ currencySymbol() }} ({{ currency()?.code }})<input appInput [appMoneyInput]="currency()?.code" formControlName="price" inputmode="decimal" placeholder="Usar precio base" /></label>
                   <label>Precio de compra de la variante {{ currencySymbol() }} ({{ currency()?.code }})
                     <input appInput [appMoneyInput]="currency()?.code" formControlName="purchasePrice" inputmode="decimal" placeholder="Usar precio de compra base"
@@ -150,7 +154,8 @@
                       <small [id]="'variant-purchase-error-' + index" class="error">Ingresa un precio de compra desde 0 con hasta dos decimales.</small>
                     }
                   </label>
-                  <label>Tamaño<input appInput formControlName="size" /></label>
+                  <label>Largo (opcional)<input appInput formControlName="size" placeholder="Ej. 160 mm" /></label>
+                  <label>Ancho (opcional)<input appInput formControlName="measurement" placeholder="Ej. 71 mm" /></label>
                   <label>Material<input appInput formControlName="material" /></label>
                   <label>Capacidad<input appInput formControlName="capacity" placeholder="Ej. 128 GB" /></label>
                   <label>RAM<input appInput formControlName="ram" placeholder="Ej. 8 GB" /></label>

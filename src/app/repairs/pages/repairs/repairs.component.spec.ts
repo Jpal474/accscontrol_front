@@ -27,6 +27,7 @@ describe('RepairsComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(list).toHaveBeenCalledOnceWith(1, '', 'technician', {
+      isActive: true,
       queue: undefined,
       repairStateId: undefined,
     }, 20);

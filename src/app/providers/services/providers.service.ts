@@ -9,9 +9,9 @@ export class ProvidersService {
   private readonly http = inject(HttpClient);
   private readonly base = `${environment.apiUrl}providers`;
 
-  list(page: number, search: string, pageSize = 10) {
+  list(page: number, search: string, pageSize = 10, isActive?: boolean) {
     return this.http.get<ApiStandardResponse<Provider[]>>(`${this.base}/list`, {
-      params: { page, pageSize, ...(search ? { search } : {}) },
+      params: { page, pageSize, ...(isActive !== undefined ? { isActive } : {}), ...(search ? { search } : {}) },
     });
   }
 

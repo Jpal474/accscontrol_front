@@ -3,6 +3,8 @@
     <a class="button primary" [routerLink]="registerRoute">Registrar personal</a>
   }
 </app-page-header>
+  <app-active-filter [activeOnly]="activeOnly" (activeOnlyChange)="activeOnly = $event; load(1)" />
+
 @if (!selectedStore.selectedStoreId()) {
   <section class="card"><p>Selecciona una tienda para consultar su personal.</p></section>
 } @else if (loading()) {

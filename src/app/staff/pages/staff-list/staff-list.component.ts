@@ -1,3 +1,4 @@
+import { ActiveFilterComponent } from '../../../shared/components/active-filter.component';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 ﻿import { AssistedRecoveryDialogComponent } from '../../../auth/components/assisted-recovery-dialog/assisted-recovery-dialog.component';
 import { viewChild, Component, DestroyRef, computed, inject, signal } from '@angular/core';
@@ -19,11 +20,12 @@ import { RoutesService } from '../../../shared/services/routes.service';
 @Component({
   selector: 'app-staff-list',
   standalone: true,
-  imports: [PaginationComponent, AssistedRecoveryDialogComponent, PageHeaderComponent, SkeletonComponent, DataTableComponent, RouterLink],
+  imports: [ActiveFilterComponent, PaginationComponent, AssistedRecoveryDialogComponent, PageHeaderComponent, SkeletonComponent, DataTableComponent, RouterLink],
   templateUrl: './staff-list.component.html',
   styleUrl: './staff-list.component.scss',
 })
 export class StaffListComponent {
+  activeOnly: true | undefined = true;
   pageSize = 10;
   changePageSize(size: number) { this.pageSize = size; this.load(1); }
   readonly assistedRecovery = viewChild.required(AssistedRecoveryDialogComponent);
@@ -88,7 +90,7 @@ export class StaffListComponent {
           return EMPTY;
         }
         this.loading.set(true);
-        return this.staffService.listStaff(this.page(), this.pageSize).pipe(
+        return this.staffService.listStaff(this.page(), this.pageSize, this.activeOnly).pipe(
           tap(response => {
             this.members.set(response.data);
             this.totalPages.set(response.meta?.totalPages ?? 1);
@@ -131,7 +133,8 @@ export class StaffListComponent {
     ).subscribe({
       next: response => {
         if (storeId !== this.selectedStore.selectedStoreId()) return;
-        this.members.update(members => members.map(member => member.id === staffId
+        if (this.activeOnly) this.load();
+        else this.members.update(members => members.map(member => member.id === staffId
           ? { ...member, isActive: response.data.isActive } : member));
         this.toastService.show('Estatus del personal actualizado correctamente', 'success');
       },

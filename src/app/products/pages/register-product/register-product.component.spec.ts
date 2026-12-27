@@ -10,7 +10,7 @@ import { ToastService } from '../../../shared/services/toast.service';
 import { Product } from '../../interfaces/product.interface';
 
 const product: Product = {
-  id: 'product', name: 'Funda', description: 'Protectora', price: '100.00', isActive: true,
+  id: 'product', name: 'Funda', description: 'Protectora', price: '100.00', purchasePrice: 60, isActive: true,
   categoryId: 'category', brandId: 'brand', image: '/uploads/products/old.png',
   variations: [{ id: 'variant', productId: 'product', sku: 'BLACK', color: 'Negro', isActive: true, price: null }],
 };
@@ -30,7 +30,7 @@ describe('RegisterProductComponent', () => {
     catalogs = jasmine.createSpyObj('CatalogsService', ['create']);
     service.compatibilityEditor.and.returnValue(of({ success: true, timestamp: '', data: [] }));
     service.currency.and.returnValue(of({ success: true, timestamp: '', data: { id: 'currency', code: 'EUR', description: 'Euro' } }));
-    service.lookups.and.returnValue(of({ categories: [], brands: [], models: [
+    service.lookups.and.returnValue(of({ categories: [{ id: 'category', name: 'Fundas', isActive: true }], brands: [], models: [
       { id: 'model', model: 'Phone', brandId: 'brand', isActive: true },
       { id: 'other-model', model: 'Other Phone', brandId: 'other-brand', isActive: true },
     ] }));
@@ -53,11 +53,19 @@ describe('RegisterProductComponent', () => {
     fixture.detectChanges();
   }
 
+  it('shows the saved category in the catalog selector when editing', async () => {
+    await create('product');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const category = fixture.nativeElement.querySelector('app-catalog-select[formControlName="categoryId"]');
+    expect(category.querySelector('.select-trigger').textContent).toContain('Fundas');
+  });
+
   beforeEach(() => { canManage = true; });
   afterEach(() => { store?.setSelectedStore(null); });
 
   function completeForm() {
-    component.form.patchValue({ name: 'Funda', description: '', price: '100.00', categoryId: 'category', brandId: 'brand' });
+    component.form.patchValue({ name: 'Funda', description: '', price: '100.00', purchasePrice: '60', categoryId: 'category', brandId: 'brand' });
     component.variants.at(0).patchValue({ sku: 'BLACK', color: 'Negro' });
   }
 
@@ -123,6 +131,14 @@ describe('RegisterProductComponent', () => {
     expect(service.create).toHaveBeenCalledWith(jasmine.objectContaining({ isCellphone: true, modelId: 'other-model' }));
   });
 
+  it('allows a cellphone model without requiring a product brand', async () => {
+    await create(); completeForm();
+    component.form.patchValue({ brandId: '', isCellphone: true, modelId: 'other-model' });
+    expect(component.cellphoneModels.length).toBe(2);
+    await component.save();
+    expect(service.create).toHaveBeenCalledWith(jasmine.objectContaining({ brandId: '', modelId: 'other-model' }));
+  });
+
   it('saves without a model after unchecking the cellphone option', async () => {
     await create();
     completeForm();
@@ -145,6 +161,30 @@ describe('RegisterProductComponent', () => {
     expect(component.imageError()).toContain('5 MB'); expect(component.imagePreview()).toBeNull();
     chooseImage(new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'big.png', { type: 'image/png' }));
     expect(component.imageError()).toBeTruthy(); expect(component.imagePreview()).toBeNull();
+  });
+
+  it('requires a category and an explicit purchase price, including zero', async () => {
+    await create(); completeForm();
+    component.form.patchValue({ categoryId: '', purchasePrice: '' });
+    await component.save();
+    expect(component.error()).toContain('Selecciona una categoría.');
+    expect(component.error()).toContain('Ingresa el precio de compra.');
+    expect(service.create).not.toHaveBeenCalled();
+    component.form.patchValue({ categoryId: 'category', purchasePrice: '0' });
+    await component.save();
+    expect(service.create).toHaveBeenCalledWith(jasmine.objectContaining({ purchasePrice: 0 }));
+  });
+
+  it('omits blank SKUs and keeps size and measurement independent', async () => {
+    await create(); completeForm();
+    component.form.controls.brandId.setValue('');
+    component.variants.at(0).patchValue({ color: '', sku: '  ', size: ' 160 mm ', measurement: ' 71 mm ' });
+    component.addVariant();
+    await component.save();
+    const payload = service.create.calls.mostRecent().args[0];
+    expect(payload.brandId).toBe('');
+    expect(payload.variations[0]).toEqual(jasmine.objectContaining({ color: '', size: '160 mm', measurement: '71 mm' }));
+    expect(payload.variations.every(item => item.sku === undefined)).toBeTrue();
   });
 
   it('keeps one variant and rejects a form with no variants', async () => {

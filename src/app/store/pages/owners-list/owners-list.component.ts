@@ -1,3 +1,4 @@
+import { ActiveFilterComponent } from '../../../shared/components/active-filter.component';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { InputComponent } from '../../../shared/components/input/input.component';
 import { AssistedRecoveryDialogComponent } from '../../../auth/components/assisted-recovery-dialog/assisted-recovery-dialog.component';
@@ -28,7 +29,7 @@ import { ToastService } from '../../../shared/services/toast.service';
 @Component({
   selector: 'app-store-owners-list',
   standalone: true,
-  imports: [PaginationComponent, InputComponent,
+  imports: [ActiveFilterComponent, PaginationComponent, InputComponent,
     AssistedRecoveryDialogComponent,
     CommonModule,
     DataTableComponent,
@@ -40,6 +41,7 @@ import { ToastService } from '../../../shared/services/toast.service';
   styleUrl: './owners-list.component.scss',
 })
 export class OwnersListComponent implements OnInit {
+  activeOnly: true | undefined = true;
   changePageSize(size: number) { this.params.pageSize = size; this.loadOwners(1); }
   readonly assistedRecovery = viewChild.required(AssistedRecoveryDialogComponent);
   private readonly auth = inject(AuthService);
@@ -93,6 +95,7 @@ export class OwnersListComponent implements OnInit {
 
     this.busy.set(true);
     this.params.page = page;
+    this.params.isActive = this.activeOnly;
 
     this.storesService
       .listStoreOwners(this.params)

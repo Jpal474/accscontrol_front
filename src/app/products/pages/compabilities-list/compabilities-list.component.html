@@ -48,7 +48,7 @@
           <table [attr.aria-label]="category.name">
             <thead>
               <tr>
-                <th scope="col">Producto / variante</th><th scope="col">Medidas</th><th scope="col">Precio</th>
+                <th scope="col">Producto / variante</th><th scope="col">Largo / ancho</th><th scope="col">Precio</th>
                 <th scope="col">Existencias</th><th scope="col">Ubicación</th><th scope="col">Compatibilidad</th>
               </tr>
             </thead>
@@ -65,7 +65,7 @@
                       </div>
                     </div>
                   </th>
-                  <td>{{ row.sizes.join(', ') || '—' }}</td>
+                  <td>@if (row.sizes.length) { Largo: {{ row.sizes.join(', ') }} } @if (row.measurement) { <small>Ancho: {{ row.measurement }}</small> } @if (!row.sizes.length && !row.measurement) { — }</td>
                   <td>{{ formatMoney(row.price, result.currency) }}</td>
                   <td><span class="stock" [class.available]="row.stock > 0">{{ row.stock }}</span></td>
                   <td>{{ row.locations.join(', ') || '—' }}</td>

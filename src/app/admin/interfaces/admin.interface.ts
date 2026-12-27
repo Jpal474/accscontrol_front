@@ -15,6 +15,7 @@ export interface PlatformUser {
 }
 
 export interface PlatformUsersQuery {
+  isActive?: boolean;
   page?: number;
   pageSize?: number;
   search?: string;

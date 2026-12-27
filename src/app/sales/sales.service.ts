@@ -9,6 +9,7 @@ import { CatalogApiResponse, CatalogRequest } from '../shared/interfaces/catalog
 export interface CheckoutProduct extends StockBalance {
   price: number | string;
   size?: string | null;
+  measurement?: string | null;
   material?: string | null;
 }
 

@@ -8,6 +8,8 @@
 </div>
 
 <section class="card">
+  <app-active-filter [activeOnly]="activeOnly" (activeOnlyChange)="activeOnly = $event; loadOwners(1)" />
+
   <div
     class="list-actions-bar"
     style="

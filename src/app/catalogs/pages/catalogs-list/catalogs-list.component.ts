@@ -1,3 +1,4 @@
+import { ActiveFilterComponent } from '../../../shared/components/active-filter.component';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { InputComponent } from '../../../shared/components/input/input.component';
 ﻿import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
@@ -17,9 +18,10 @@ import { CatalogSelectComponent } from '../../../shared/components/catalog-selec
 import { CatalogRequest } from '../../../shared/interfaces/catalogs.interface';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 @Component({ selector: 'app-catalogs-list', standalone: true,
-  imports: [PaginationComponent, InputComponent, FormsModule, RouterLink, PageHeaderComponent, DataTableComponent, SkeletonComponent, ConfirmDialogComponent, CatalogSelectComponent],
+  imports: [ActiveFilterComponent, PaginationComponent, InputComponent, FormsModule, RouterLink, PageHeaderComponent, DataTableComponent, SkeletonComponent, ConfirmDialogComponent, CatalogSelectComponent],
   templateUrl: './catalogs-list.component.html', styleUrl: './catalogs-list.component.scss' })
 export class CatalogsListComponent {
+  activeOnly: true | undefined = true;
   pageSize = 10;
   changePageSize(size: number) { this.pageSize = size; this.load(1); }
   private readonly service = inject(CatalogsService);
@@ -55,7 +57,7 @@ export class CatalogsListComponent {
         this.entries.set([]); this.failed.set(false); this.total.set(0); this.pages.set(0);
         if (!storeId || !this.definitions.some(item => item.key === kind)) { this.loading.set(false); return EMPTY; }
         this.loading.set(true);
-        return this.service.list(kind, { page: this.page, pageSize: this.pageSize, search: this.query }).pipe(
+        return this.service.list(kind, { page: this.page, pageSize: this.pageSize, search: this.query, isActive: this.activeOnly }).pipe(
           tap(response => { this.entries.set(response.data); this.total.set(response.meta?.total || 0); this.pages.set(response.meta?.totalPages || 0); }),
           catchError(() => { this.failed.set(true); return EMPTY; }), finalize(() => this.loading.set(false)),
         );
@@ -107,7 +109,8 @@ export class CatalogsListComponent {
     this.service.toggle(pending.kind, pending.id).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.busy.set(false))).subscribe({
       next: response => {
         if (pending.storeId !== this.store.selectedStoreId() || pending.kind !== this.kind()) return;
-        this.entries.update(entries => entries.map(item => item.id === pending.id ? { ...item, isActive: response.data } : item));
+        if (this.activeOnly) this.load();
+        else this.entries.update(entries => entries.map(item => item.id === pending.id ? { ...item, isActive: response.data } : item));
         this.pending.set(null); this.toast.show('Estado actualizado.', 'success');
       }, error: () => this.toast.show('No se pudo actualizar el estado.', 'error'),
     });
