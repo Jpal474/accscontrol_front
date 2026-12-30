@@ -1,15 +1,45 @@
 name: Container
 on:
   push:
+    branches: [local, develop, master]
+  pull_request:
     branches: [develop, master]
+
 permissions:
   contents: read
-  packages: write
+
 concurrency:
   group: image-${{ github.ref }}
   cancel-in-progress: true
+
 jobs:
+  test:
+    name: Angular / ChromeHeadless
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm test -- --watch=false --browsers=ChromeHeadless --progress=false
+
+      - name: Check compilation
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/local'
+        run: npm run build
+
   build:
+    name: Build and publish Docker image
+    needs: test
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/master')
+    permissions:
+      contents: read
+      packages: write
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
